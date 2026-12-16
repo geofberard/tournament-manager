@@ -15,7 +15,7 @@ const renderList = () => {
 
   render(
     <ThemeProvider theme={createTheme()}>
-      <TeamList onDelete={onDelete} onEdit={onEdit} teams={teams} />
+      <TeamList onDelete={onDelete} onEdit={onEdit} onToggleCheckIn={vi.fn()} pendingTeamIds={[]} teams={teams} />
     </ThemeProvider>,
   )
 

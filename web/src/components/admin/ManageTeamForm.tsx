@@ -1,6 +1,6 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import { useState } from 'react'
-import { Alert, Box, Button, Divider, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Divider, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material'
 import type { TeamPayload } from '../../services/teamsService'
 
 type ManageTeamFormProps = {
@@ -16,7 +16,7 @@ export const ManageTeamForm = ({ initialValue, onClose, onSubmit, titleLabel }: 
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setFormValue({ name: event.target.value })
+    setFormValue({ ...formValue, name: event.target.value })
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -25,7 +25,7 @@ export const ManageTeamForm = ({ initialValue, onClose, onSubmit, titleLabel }: 
     setIsSubmitting(true)
 
     try {
-      await onSubmit({ name: formValue.name.trim() })
+      await onSubmit({ ...formValue, name: formValue.name.trim() })
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "La sauvegarde de l'equipe a echoue.")
       setIsSubmitting(false)
@@ -57,6 +57,19 @@ export const ManageTeamForm = ({ initialValue, onClose, onSubmit, titleLabel }: 
           required
           value={formValue.name}
         />
+        {initialValue.checkedIn !== undefined && (
+          <FormControlLabel
+            label="Présence confirmée"
+            control={
+              <Switch
+                checked={formValue.checkedIn}
+                color="success"
+                disabled={isSubmitting}
+                onChange={(_, checkedIn) => setFormValue({ ...formValue, checkedIn })}
+              />
+            }
+          />
+        )}
       </Stack>
 
       <Divider />

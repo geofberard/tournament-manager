@@ -128,7 +128,7 @@ paths:
       tags: [Teams]
       operationId: updateTeam
       summary: Modifier une équipe
-      description: Met à jour le nom d'une équipe existante.
+      description: Met à jour le nom et la présence d'une équipe existante.
       requestBody:
         required: true
         description: Nouveau contenu de l'équipe
@@ -779,6 +779,9 @@ components:
           minLength: 1
           description: Nom affiché de l'équipe
           examples: [Les Furets]
+        checkedIn:
+          type: boolean
+          description: Présence de l'équipe confirmée à la table de marque.
 
     CreateTeamRequest:
       type: object
@@ -803,6 +806,9 @@ components:
           minLength: 1
           description: Nouveau nom de l'équipe
           examples: [Les Furets Volants]
+        checkedIn:
+          type: boolean
+          description: Présence confirmée. Si ce champ est omis, la valeur actuelle est conservée.
 
     Game:
       type: object

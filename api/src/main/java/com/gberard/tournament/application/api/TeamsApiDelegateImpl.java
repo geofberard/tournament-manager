@@ -51,9 +51,9 @@ public class TeamsApiDelegateImpl implements TeamsApiDelegate {
 
     @Override
     public ResponseEntity<Team> updateTeam(String teamId, UpdateTeamRequest updateTeamRequest) {
-        findTeamOrThrow(teamId);
+        var current = findTeamOrThrow(teamId);
 
-        var updatedTeam = teamService.update(TeamMapper.toDomain(teamId, updateTeamRequest));
+        var updatedTeam = teamService.update(TeamMapper.toDomain(current, updateTeamRequest));
 
         return ResponseEntity.ok(TeamMapper.toApi(updatedTeam));
     }

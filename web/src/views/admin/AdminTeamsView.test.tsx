@@ -42,6 +42,64 @@ describe('AdminTeamsView', () => {
     vi.clearAllMocks()
   })
 
+  it('should only disable check-in for teams with a pending save', async () => {
+    const teams = [
+      { id: 'team-1', name: 'Aigles', checkedIn: false },
+      { id: 'team-2', name: 'Tigres', checkedIn: true },
+      { id: 'team-3', name: 'Lions', checkedIn: false },
+    ]
+    useTeamsMock.mockReturnValue({ errorMessage: null, isLoading: false, teams })
+    let finishFirst!: () => void
+    let finishSecond!: () => void
+    updateTeamMock
+      .mockImplementationOnce(() => new Promise((resolve) => {
+        finishFirst = () => resolve({ ...teams[0], checkedIn: true })
+      }))
+      .mockImplementationOnce(() => new Promise((resolve) => {
+        finishSecond = () => resolve({ ...teams[1], checkedIn: false })
+      }))
+    renderView()
+
+    const button = (name: string) => screen.getByRole('button', { name: `Présence de l’équipe ${name}` })
+    const aigles = button('Aigles')
+    const tigres = button('Tigres')
+    const lions = button('Lions')
+
+    fireEvent.click(aigles)
+    expect(aigles).toBeDisabled()
+    expect(tigres).toBeEnabled()
+    expect(lions).toBeEnabled()
+
+    fireEvent.click(tigres)
+    expect(aigles).toBeDisabled()
+    expect(tigres).toBeDisabled()
+    expect(lions).toBeEnabled()
+
+    finishSecond()
+    await waitFor(() => expect(tigres).toBeEnabled())
+    expect(aigles).toBeDisabled()
+    finishFirst()
+    await waitFor(() => expect(aigles).toBeEnabled())
+  })
+
+  it('should undo check-in from the team card and report a failed save', async () => {
+    useTeamsMock.mockReturnValue({
+      errorMessage: null,
+      isLoading: false,
+      teams: [{ id: 'team-1', name: 'Aigles', checkedIn: true }],
+    })
+    updateTeamMock.mockRejectedValueOnce(new Error())
+    renderView()
+
+    const button = screen.getByRole('button', { name: 'Présence de l’équipe Aigles', pressed: true })
+    fireEvent.click(button)
+
+    expect(updateTeamMock).toHaveBeenCalledWith('team-1', { name: 'Aigles', checkedIn: false })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de modifier la présence')
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    expect(button).toBeEnabled()
+  })
+
   it('should render teams as a compact list', () => {
     // GIVEN
     useTeamsMock.mockReturnValue({
@@ -150,10 +208,11 @@ describe('AdminTeamsView', () => {
       isLoading: false,
       teams: [{ id: 'team-1', name: 'Aigles' }],
     })
-    updateTeamMock.mockResolvedValueOnce({ id: 'team-1', name: 'Faucons' })
+    updateTeamMock.mockResolvedValueOnce({ id: 'team-1', name: 'Faucons', checkedIn: true })
     renderView()
 
     fireEvent.click(screen.getByRole('button', { name: 'Editer Aigles' }))
+    fireEvent.click(screen.getByLabelText('Présence confirmée'))
     fireEvent.change(screen.getByRole('textbox', { name: 'Nom' }), { target: { value: 'Faucons' } })
 
     // WHEN
@@ -161,7 +220,7 @@ describe('AdminTeamsView', () => {
 
     // THEN
     await waitFor(() => {
-      expect(updateTeamMock).toHaveBeenCalledWith('team-1', { name: 'Faucons' })
+      expect(updateTeamMock).toHaveBeenCalledWith('team-1', { name: 'Faucons', checkedIn: true })
     })
   })
 

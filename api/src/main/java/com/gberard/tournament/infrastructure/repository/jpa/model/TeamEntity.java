@@ -14,6 +14,9 @@ public class TeamEntity {
 
     String name;
 
+    @Column(name = "checked_in", nullable = false)
+    boolean checkedIn;
+
     @PrePersist
     public void generateUUID() {
         if (this.id == null) {
@@ -22,14 +25,15 @@ public class TeamEntity {
     }
 
     public static Team toDomain(TeamEntity teamEntity) {
-        return new Team(teamEntity.id, teamEntity.name);
+        return new Team(teamEntity.id, teamEntity.name, teamEntity.checkedIn);
     }
 
     public static TeamEntity toEntity(Team team) {
-        TeamEntity playerEntity = new TeamEntity();
-        playerEntity.id = team.id();
-        playerEntity.name = team.name();
-        return playerEntity;
+        TeamEntity entity = new TeamEntity();
+        entity.id = team.id();
+        entity.name = team.name();
+        entity.checkedIn = team.checkedIn();
+        return entity;
     }
 
 }

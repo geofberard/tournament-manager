@@ -7,11 +7,11 @@ import {
 import { getApiErrorCode, UserFacingError } from './apiError'
 
 export type { Team }
-export type TeamPayload = CreateTeamRequest
+export type TeamPayload = UpdateTeamRequest
 
 export const listTeams = async (): Promise<Team[]> => teamsApi.listTeams()
 
-export const createTeam = async (createTeamRequest: TeamPayload): Promise<Team> =>
+export const createTeam = async (createTeamRequest: CreateTeamRequest): Promise<Team> =>
   teamsApi.createTeam({ createTeamRequest })
 
 export const updateTeam = async (teamId: string, updateTeamRequest: UpdateTeamRequest): Promise<Team> =>

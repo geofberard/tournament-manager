@@ -1,3 +1,4 @@
+import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import EditIcon from '@mui/icons-material/Edit'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
@@ -24,6 +25,8 @@ import { DeleteButton } from './DeleteButton'
 type TeamListProps = {
   onDelete: (team: Team) => Promise<void> | void
   onEdit: (team: Team) => void
+  onToggleCheckIn: (team: Team) => void
+  pendingTeamIds: string[]
   teams: Team[]
 }
 
@@ -37,7 +40,7 @@ const normalizeSearchValue = (value: string) =>
 
 const teamNameCollator = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' })
 
-export const TeamList = ({ onDelete, onEdit, teams }: TeamListProps) => {
+export const TeamList = ({ onDelete, onEdit, onToggleCheckIn, pendingTeamIds, teams }: TeamListProps) => {
   const [searchQuery, setSearchQuery] = useState('')
   const [sortDirection, setSortDirection] = useState<SortDirection>('ascending')
 
@@ -157,31 +160,51 @@ export const TeamList = ({ onDelete, onEdit, teams }: TeamListProps) => {
                 alignItems: 'center',
                 borderRadius: 2.5,
                 display: 'flex',
-                gap: 1.5,
+                gap: { xs: 0.5, sm: 1.5 },
                 minHeight: 76,
                 p: 1.5,
                 transition: 'border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease',
                 '&:hover': { borderColor: 'text.secondary', boxShadow: 2, transform: 'translateY(-1px)' },
+                '& .team-actions': { opacity: { xs: 1, md: 0.45 }, transition: 'opacity 160ms ease' },
                 '&:hover .team-actions, &:focus-within .team-actions': { opacity: 1 },
               }}
             >
               <Avatar
                 aria-hidden="true"
-                sx={{ bgcolor: 'secondary.main', color: 'secondary.contrastText', fontSize: 16, fontWeight: 900 }}
+                sx={{ display: { xs: 'none', sm: 'flex' }, bgcolor: 'secondary.main', color: 'secondary.contrastText', fontSize: 16, fontWeight: 900 }}
               >
                 {team.name.trim().charAt(0).toLocaleUpperCase('fr')}
               </Avatar>
               <Typography fontWeight={750} sx={{ flex: 1, minWidth: 0 }} noWrap>
                 {team.name}
               </Typography>
+              <Tooltip title={team.checkedIn ? 'Présence confirmée – annuler' : 'Présence à confirmer'}>
+                <span className={team.checkedIn ? undefined : 'team-actions'}>
+                  <IconButton
+                    aria-label={`Présence de l’équipe ${team.name}`}
+                    aria-pressed={!!team.checkedIn}
+                    color={team.checkedIn ? 'success' : 'default'}
+                    loading={pendingTeamIds.includes(team.id)}
+                    onClick={() => onToggleCheckIn(team)}
+                    size="small"
+                  >
+                    <CheckCircleIcon />
+                  </IconButton>
+                </span>
+              </Tooltip>
               <Stack
                 className="team-actions"
                 direction="row"
                 spacing={0.5}
-                sx={{ flexShrink: 0, opacity: { xs: 1, md: 0.45 }, transition: 'opacity 160ms ease' }}
+                sx={{ flexShrink: 0 }}
               >
                 <Tooltip title="Modifier">
-                  <IconButton aria-label={`Editer ${team.name}`} onClick={() => onEdit(team)} size="small">
+                  <IconButton
+                    aria-label={`Editer ${team.name}`}
+                    disabled={pendingTeamIds.includes(team.id)}
+                    onClick={() => onEdit(team)}
+                    size="small"
+                  >
                     <EditIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>

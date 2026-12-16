@@ -35,6 +35,8 @@ const sortTeamsByName = (teams: Team[]) =>
 export const AdminTeamsView = () => {
   const { teams, isLoading, errorMessage } = useTeams()
   const { mutate } = useSWRConfig()
+  const [pendingTeamIds, setPendingTeamIds] = useState<string[]>([])
+  const [checkInError, setCheckInError] = useState<string | null>(null)
   const [drawerMode, setDrawerMode] = useState<TeamDrawerMode>('idle')
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null)
   const theme = useTheme()
@@ -89,19 +91,32 @@ export const AdminTeamsView = () => {
     return failedNames
   }
 
-  const saveUpdatedTeam = async (teamPayload: TeamPayload) => {
-    if (!selectedTeam) {
-      return
-    }
-
-    const updatedTeam = await updateTeam(selectedTeam.id, teamPayload)
+  const saveTeam = async (id: string, teamPayload: TeamPayload) => {
+    const updatedTeam = await updateTeam(id, teamPayload)
     await mutate(
       '/api/teams',
       (currentTeams: Team[] | undefined) =>
         sortTeamsByName((currentTeams ?? []).map((team) => (team.id === updatedTeam.id ? updatedTeam : team))),
       { revalidate: false },
     )
+  }
+
+  const saveUpdatedTeam = async (teamPayload: TeamPayload) => {
+    if (!selectedTeam) return
+    await saveTeam(selectedTeam.id, teamPayload)
     closeDrawer()
+  }
+
+  const toggleCheckIn = async (team: Team) => {
+    setPendingTeamIds((ids) => [...ids, team.id])
+    setCheckInError(null)
+    try {
+      await saveTeam(team.id, { name: team.name, checkedIn: !team.checkedIn })
+    } catch {
+      setCheckInError(`Impossible de modifier la présence de l’équipe ${team.name}. Réessayez.`)
+    } finally {
+      setPendingTeamIds((ids) => ids.filter((id) => id !== team.id))
+    }
   }
 
   const deleteSelectedTeam = async (teamToDelete: Team) => {
@@ -126,6 +141,8 @@ export const AdminTeamsView = () => {
 
       {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
 
+      {checkInError && <Alert severity="error" onClose={() => setCheckInError(null)}>{checkInError}</Alert>}
+
       {isLoading ? (
         <Stack alignItems="center" justifyContent="center" sx={{ minHeight: 240 }}>
           <CircularProgress />
@@ -133,7 +150,13 @@ export const AdminTeamsView = () => {
       ) : teams.length === 0 ? (
         <Alert severity="info">Aucune equipe disponible.</Alert>
       ) : (
-        <TeamList onDelete={deleteSelectedTeam} onEdit={openUpdateDrawer} teams={teams} />
+        <TeamList
+          onDelete={deleteSelectedTeam}
+          onEdit={openUpdateDrawer}
+          onToggleCheckIn={toggleCheckIn}
+          pendingTeamIds={pendingTeamIds}
+          teams={teams}
+        />
       )}
 
       <AdminCreateSpeedDial
@@ -178,7 +201,7 @@ export const AdminTeamsView = () => {
         ) : null}
         {drawerMode === 'update' && selectedTeam ? (
           <ManageTeamForm
-            initialValue={{ name: selectedTeam.name }}
+            initialValue={{ name: selectedTeam.name, checkedIn: selectedTeam.checkedIn ?? false }}
             onClose={closeDrawer}
             onSubmit={saveUpdatedTeam}
             titleLabel="Modifier l'equipe"
