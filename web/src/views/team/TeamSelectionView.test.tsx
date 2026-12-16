@@ -27,6 +27,7 @@ describe('TeamSelectionView', () => {
     )
 
     // THEN
+    expect(useTeamsMock).toHaveBeenCalledWith({ refreshInterval: 10_000 })
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
   })
 
@@ -35,7 +36,7 @@ describe('TeamSelectionView', () => {
     const onTeamChange = vi.fn()
     const teams = [
       { id: 'team-1', name: 'Aigles' },
-      { id: 'team-2', name: 'Tigres' },
+      { id: 'team-2', name: 'Tigres', checkedIn: true },
     ]
 
     useTeamsMock.mockReturnValue({

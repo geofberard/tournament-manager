@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import {
   Alert,
   Card,
@@ -29,6 +31,20 @@ export const TeamLoginCard = ({
   onTeamChange,
   teams,
 }: TeamLoginCardProps) => {
+  const [lockedTeamId, setLockedTeamId] = useState<string | null>(null)
+  const showCheckInNotice = teams.some((team) => team.id === lockedTeamId && !team.checkedIn)
+
+  const handleChange = (event: SelectChangeEvent<string>) => {
+    const team = teams.find(({ id }) => id === event.target.value)
+    if (team && !team.checkedIn) {
+      setLockedTeamId(team.id)
+      return
+    }
+
+    setLockedTeamId(null)
+    onTeamChange(event)
+  }
+
   return (
     <>
       <Card sx={{ maxWidth: '400px', width: '100%' }} elevation={5}>
@@ -54,17 +70,30 @@ export const TeamLoginCard = ({
                 labelId="team-selector-label"
                 value={currentTeam?.id ?? ''}
                 label="Choisir une équipe"
-                onChange={onTeamChange}
+                onChange={handleChange}
               >
                 <MenuItem value="">
                   <em>Aucune</em>
                 </MenuItem>
                 {teams.map((team) => (
-                  <MenuItem key={team.id} value={team.id}>
-                    {team.name}
+                  <MenuItem
+                    key={team.id}
+                    value={team.id}
+                    aria-label={team.checkedIn ? team.name : `${team.name}, enregistrement requis`}
+                    sx={{ gap: 1, color: team.checkedIn ? 'text.primary' : 'text.secondary' }}
+                  >
+                    <Typography component="span" sx={{ flex: 1, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                      {team.name}
+                    </Typography>
+                    {!team.checkedIn && <LockOutlinedIcon fontSize="small" />}
                   </MenuItem>
                 ))}
               </Select>
+              {showCheckInNotice && (
+                <Alert severity="info" role="status" sx={{ mt: 1.5, borderRadius: 2, textAlign: 'left' }}>
+                  Merci de vous enregistrer à la table de marque.
+                </Alert>
+              )}
             </FormControl>
           ) : null}
 

@@ -29,7 +29,7 @@ export function useTeamLogin(): UseTeamLoginResult {
 
     if (!selectedTeam) {
       clearTeamSelection()
-    } else {
+    } else if (selectedTeam.checkedIn) {
       setCurrentTeam(selectedTeam)
       persistCurrentTeam(selectedTeam)
     }

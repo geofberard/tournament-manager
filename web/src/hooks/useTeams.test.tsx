@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { SWRConfig } from 'swr'
 import { describe, expect, it, vi } from 'vitest'
 import { useTeams } from './useTeams'
@@ -38,6 +38,29 @@ describe('useTeams', () => {
       { id: 'team-1', name: 'Aigles' },
       { id: 'team-2', name: 'Zebres' },
     ])
+  })
+
+  it('should refresh check-in every ten seconds until unmounted', async () => {
+    vi.useFakeTimers()
+    try {
+      const team = { id: 'team-1', name: 'Aigles', checkedIn: false }
+      listTeamsMock.mockClear().mockResolvedValueOnce([team]).mockResolvedValueOnce([{ ...team, checkedIn: true }])
+      const { result, unmount } = renderHook(() => useTeams({ refreshInterval: 10_000 }), {
+        wrapper: createWrapper(),
+      })
+
+      await act(() => vi.advanceTimersByTimeAsync(9_999))
+      expect(listTeamsMock).toHaveBeenCalledOnce()
+      expect(result.current.teams[0].checkedIn).toBe(false)
+      await act(() => vi.advanceTimersByTimeAsync(1))
+      expect(result.current.teams[0].checkedIn).toBe(true)
+
+      unmount()
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(listTeamsMock).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('should expose a readable error message when the request fails', async () => {

@@ -17,7 +17,7 @@ const clearCurrentTeamMock = vi.mocked(currentTeamService.clearCurrentTeam)
 
 const teams: Team[] = [
   { id: 'team-1', name: 'Aigles' },
-  { id: 'team-2', name: 'Tigres' },
+  { id: 'team-2', name: 'Tigres', checkedIn: true },
 ]
 
 const createSelectEvent = (value: string) =>
@@ -37,6 +37,16 @@ describe('useTeamLogin', () => {
 
     // THEN
     expect(result.current.currentTeam).toEqual(teams[1])
+  })
+
+  it('should not start a session for a team awaiting check-in', () => {
+    getCurrentTeamMock.mockReturnValueOnce(null)
+    const { result } = renderHook(() => useTeamLogin())
+
+    act(() => result.current.handleTeamChange(teams, createSelectEvent('team-1')))
+
+    expect(result.current.currentTeam).toBeNull()
+    expect(setCurrentTeamMock).not.toHaveBeenCalled()
   })
 
   it('should persist the selected team', () => {

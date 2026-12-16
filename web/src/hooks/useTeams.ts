@@ -8,8 +8,8 @@ const sortTeamsByName = (teams: Team[]) =>
 
 const loadTeams = async () => sortTeamsByName(await listTeams())
 
-export function useTeams() {
-  const { data, error, isLoading } = useSWR<Team[]>(TEAMS_KEY, loadTeams)
+export function useTeams({ refreshInterval = 0 }: { refreshInterval?: number } = {}) {
+  const { data, error, isLoading } = useSWR<Team[]>(TEAMS_KEY, loadTeams, { refreshInterval })
 
   return {
     errorMessage: error instanceof Error ? error.message : error ? 'Le chargement des equipes a echoue.' : null,

@@ -10,7 +10,7 @@ type TeamSelectionViewProps = {
 }
 
 export const TeamSelectionView = ({ onTeamChange }: TeamSelectionViewProps) => {
-  const { errorMessage, isLoading, teams } = useTeams()
+  const { errorMessage, isLoading, teams } = useTeams({ refreshInterval: 10_000 })
 
   return (
     <Grid container spacing={0} sx={{ minHeight: '100vh' }}>

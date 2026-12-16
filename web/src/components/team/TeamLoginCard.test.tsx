@@ -1,12 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TeamLoginCard } from './TeamLoginCard'
 import type { Team } from '../../services/teamsService'
 
 const teams: Team[] = [
   { id: 'team-1', name: 'Aigles' },
-  { id: 'team-2', name: 'Tigres' },
+  { id: 'team-2', name: 'Tigres', checkedIn: true },
 ]
 
 const renderCard = (props?: Partial<React.ComponentProps<typeof TeamLoginCard>>) =>
@@ -24,16 +24,38 @@ const renderCard = (props?: Partial<React.ComponentProps<typeof TeamLoginCard>>)
   )
 
 describe('TeamLoginCard', () => {
+  afterEach(cleanup)
+
   it('should render the available teams in the select menu', () => {
     // GIVEN
     renderCard()
 
     // WHEN
-    fireEvent.mouseDown(screen.getByLabelText('Choisir une équipe'))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Choisir une équipe' }))
 
     // THEN
-    expect(screen.getByRole('option', { name: 'Aigles' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Aigles, enregistrement requis' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Tigres' })).toBeInTheDocument()
+  })
+
+  it('should block a locked team until its presence is confirmed', () => {
+    const onTeamChange = vi.fn()
+    const card = (list: Team[]) => (
+      <TeamLoginCard currentTeam={null} errorMessage={null} isLoading={false} onTeamChange={onTeamChange} teams={list} />
+    )
+    const { rerender } = render(card(teams))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Choisir une équipe' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Aigles, enregistrement requis' }))
+
+    expect(onTeamChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('Merci de vous enregistrer à la table de marque.')
+
+    rerender(card([{ ...teams[0], checkedIn: true }, teams[1]]))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(onTeamChange).not.toHaveBeenCalled()
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Choisir une équipe' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Aigles' }))
+    expect(onTeamChange).toHaveBeenCalledOnce()
   })
 
   it('should show the selected team summary', () => {
