@@ -1,6 +1,6 @@
 import { Box, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import ScheduleIcon from '@mui/icons-material/Schedule'
+import WarningIcon from '@mui/icons-material/Warning'
 import { useTeams } from '../../hooks/useTeams'
 import { PUBLIC_REFRESH_INTERVAL } from '../../services/courtSchedule'
 
@@ -14,10 +14,10 @@ export const TeamCheckInBanner = () => {
   const percentage = Math.floor(100 * confirmed / teams.length)
 
   return (
-    <Paper component="section" aria-label="Enregistrement des équipes" variant="outlined" sx={{ mb: 3, p: 2.5, borderRadius: 3 }}>
+    <Paper component="section" aria-label="Présence des équipes" variant="outlined" sx={{ mb: 3, p: 2.5, borderRadius: 3 }}>
       <Stack direction="row" alignItems="center" spacing={2} aria-live="polite">
         <Typography component="h2" variant="h5" fontWeight={700} sx={{ flex: 1 }}>
-          Enregistrement des équipes
+          Présence des équipes
         </Typography>
         <Typography variant="h6">{confirmed} sur {teams.length} confirmées</Typography>
         <Typography variant="h4" fontWeight={800} color="success.dark">{percentage} %</Typography>
@@ -45,19 +45,19 @@ export const TeamCheckInBanner = () => {
             spacing={1}
             sx={{
               px: 2, py: 1.5, borderRadius: 2,
-              bgcolor: team.checkedIn ? '#eaf6ef' : 'grey.100',
-              color: team.checkedIn ? 'success.dark' : 'grey.700',
+              bgcolor: team.checkedIn ? '#eaf6ef' : '#ffebee',
+              color: team.checkedIn ? 'success.dark' : 'error.dark',
             }}
           >
             {team.checkedIn
               ? <CheckCircleIcon titleAccess="Présence confirmée" color="success" />
-              : <ScheduleIcon titleAccess="Présence à confirmer" />}
+              : <WarningIcon color="error" titleAccess="Équipe attendue à la table de marque" />}
             <Typography fontSize={17} fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{team.name}</Typography>
           </Stack>
         ))}
       </Box>
       <Typography sx={{ mt: 2 }}>
-        <strong>Votre équipe est en gris ?</strong> Passez nous voir à la table de marque.
+        <strong>Votre équipe est en rouge ?</strong> Passez nous voir à la table de marque.
       </Typography>
     </Paper>
   )

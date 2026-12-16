@@ -103,11 +103,11 @@ describe('PublicView', () => {
       expect(useTeams).toHaveBeenCalledWith({ refreshInterval: 30_000 })
       expect(screen.getByText('50 %')).toBeInTheDocument()
       expect(screen.getByText('1 sur 2 confirmées')).toBeInTheDocument()
-      expect(screen.getByText('Votre équipe est en gris ?').parentElement).toHaveTextContent(
+      expect(screen.getByText('Votre équipe est en rouge ?').parentElement).toHaveTextContent(
         'Passez nous voir à la table de marque.',
       )
       expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-        'Présence confirméeAigles', 'Présence à confirmerLions',
+        'Présence confirméeAigles', 'Équipe attendue à la table de marqueLions',
       ])
       for (const name of ['Matchs', 'Classements', 'Infos', 'Terrains']) {
         fireEvent.click(screen.getByRole('button', { name }))
@@ -118,7 +118,7 @@ describe('PublicView', () => {
     it('shows pending teams even before phases are configured', () => {
       usePhasesMock.mockReturnValue({ phases: [], isLoading: false, errorMessage: null })
       renderAt('/public?borne')
-      expect(screen.getByText('Enregistrement des équipes')).toBeInTheDocument()
+      expect(screen.getByText('Présence des équipes')).toBeInTheDocument()
     })
 
     it.each(['/public', '/public?borne'])('does not request teams on small screens at %s', (path) => {
