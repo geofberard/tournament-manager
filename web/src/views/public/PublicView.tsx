@@ -9,7 +9,8 @@ import { SWRConfig } from 'swr'
 import scufLogo from '../../assets/scuf-logo.svg'
 import qrCodeImage from '../../assets/qrcode.png'
 import { usePhases } from '../../hooks/usePhases'
-import { useKioskMode } from '../../hooks/usePublicLayout'
+import { TeamCheckInBanner } from '../../components/public/TeamCheckInBanner'
+import { useKioskMode, usePublicLayout } from '../../hooks/usePublicLayout'
 import { PUBLIC_REFRESH_INTERVAL } from '../../services/courtSchedule'
 import { PUBLIC_GAMES_PATH, PUBLIC_HOME_PATH, PUBLIC_INFO_PATH, PUBLIC_RANKINGS_PATH } from '../../app/routes'
 
@@ -54,6 +55,7 @@ export const PublicView = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const isKioskMode = useKioskMode()
+  const { isLargeScreen } = usePublicLayout()
   const registerInteraction = useKioskIdleReturn(isKioskMode)
   const currentTabPath = getCurrentTabPath(location.pathname)
   const currentTabIndex = publicTabs.findIndex((tab) => tab.path === currentTabPath)
@@ -106,6 +108,7 @@ export const PublicView = () => {
             pb: { xs: 'calc(104px + env(safe-area-inset-bottom))', md: 'calc(120px + env(safe-area-inset-bottom))' },
           }}
         >
+          {isLargeScreen && <TeamCheckInBanner />}
           <PublicContent />
         </Box>
 

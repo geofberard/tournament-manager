@@ -2,9 +2,12 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PublicView } from './PublicView'
+import { useTeams } from '../../hooks/useTeams'
+import { mockScreenWidth } from '../../test/publicFixtures'
 import * as usePhasesHook from '../../hooks/usePhases'
 import { KIOSK_MODE_STORAGE_KEY } from '../../hooks/usePublicLayout'
 
+vi.mock('../../hooks/useTeams', () => ({ useTeams: vi.fn() }))
 vi.mock('../../hooks/usePhases', () => ({
   usePhases: vi.fn(),
 }))
@@ -18,6 +21,7 @@ const renderAt = (path: string) =>
         <Route path="/public" element={<PublicView />}>
           <Route index element={<div>Contenu terrains</div>} />
           <Route path="terrains/:court" element={<div>Contenu terrain</div>} />
+          <Route path="infos" element={<div>Contenu infos</div>} />
           <Route path="matchs" element={<div>Contenu matchs</div>} />
           <Route path="classements" element={<div>Contenu classements</div>} />
         </Route>
@@ -29,6 +33,7 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   localStorage.clear()
+  mockScreenWidth(false)
 })
 
 describe('PublicView', () => {
@@ -78,6 +83,49 @@ describe('PublicView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Matchs' }))
 
     expect(screen.getByText('Contenu matchs')).toBeInTheDocument()
+  })
+
+  describe('team check-in', () => {
+    beforeEach(() => {
+      mockScreenWidth(true)
+      vi.mocked(useTeams).mockReturnValue({
+        teams: [
+          { id: '1', name: 'Aigles', checkedIn: true },
+          { id: '2', name: 'Lions', checkedIn: false },
+        ],
+        isLoading: false,
+        errorMessage: null,
+      })
+    })
+
+    it.each(['/public', '/public?borne'])('keeps the attendance list across tabs on large screens at %s', (path) => {
+      renderAt(path)
+      expect(useTeams).toHaveBeenCalledWith({ refreshInterval: 30_000 })
+      expect(screen.getByText('50 %')).toBeInTheDocument()
+      expect(screen.getByText('1 sur 2 confirmées')).toBeInTheDocument()
+      expect(screen.getByText('Votre équipe est en gris ?').parentElement).toHaveTextContent(
+        'Passez nous voir à la table de marque.',
+      )
+      expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Présence confirméeAigles', 'Présence à confirmerLions',
+      ])
+      for (const name of ['Matchs', 'Classements', 'Infos', 'Terrains']) {
+        fireEvent.click(screen.getByRole('button', { name }))
+        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+      }
+    })
+
+    it('shows pending teams even before phases are configured', () => {
+      usePhasesMock.mockReturnValue({ phases: [], isLoading: false, errorMessage: null })
+      renderAt('/public?borne')
+      expect(screen.getByText('Enregistrement des équipes')).toBeInTheDocument()
+    })
+
+    it.each(['/public', '/public?borne'])('does not request teams on small screens at %s', (path) => {
+      mockScreenWidth(false)
+      renderAt(path)
+      expect(useTeams).not.toHaveBeenCalled()
+    })
   })
 
   describe('kiosk mode', () => {
