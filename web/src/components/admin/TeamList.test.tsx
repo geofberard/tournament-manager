@@ -49,14 +49,14 @@ describe('TeamList', () => {
     // THEN
     expect(screen.getByText('Éperviers')).toBeInTheDocument()
     expect(screen.queryByText('Tigres')).not.toBeInTheDocument()
-    expect(screen.getByText('1 résultat sur 3')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('1 / 3')
 
     // WHEN
     fireEvent.click(screen.getByRole('button', { name: 'Effacer la recherche' }))
 
     // THEN
     expect(screen.getByText('Tigres')).toBeInTheDocument()
-    expect(screen.getByText('3 équipes')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('should sort teams in both directions', () => {
@@ -85,7 +85,7 @@ describe('TeamList', () => {
 
     // THEN
     expect(screen.getByText('Aucune équipe trouvée')).toBeInTheDocument()
-    expect(screen.getByText('0 résultat sur 3')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('0 / 3')
   })
 
   it('should expose the selected team when editing', () => {

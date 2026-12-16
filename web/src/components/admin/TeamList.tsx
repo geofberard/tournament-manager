@@ -1,15 +1,10 @@
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import EditIcon from '@mui/icons-material/Edit'
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import SearchIcon from '@mui/icons-material/Search'
-import SortByAlphaIcon from '@mui/icons-material/SortByAlpha'
 import {
-  Avatar,
   Box,
   Button,
-  Chip,
   IconButton,
   InputAdornment,
   Paper,
@@ -56,78 +51,61 @@ export const TeamList = ({ onDelete, onEdit, onToggleCheckIn, pendingTeamIds, te
     })
   }, [searchQuery, sortDirection, teams])
 
-  const resultLabel = searchQuery.trim()
-    ? `${displayedTeams.length} résultat${displayedTeams.length > 1 ? 's' : ''} sur ${teams.length}`
-    : `${teams.length} équipe${teams.length > 1 ? 's' : ''}`
-
   return (
-    <Paper
-      variant="outlined"
-      sx={{ borderColor: 'divider', borderRadius: 3, overflow: 'hidden' }}
-    >
-      <Stack
-        spacing={2.5}
-        sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', p: { xs: 2, sm: 2.5 } }}
-      >
-        <Stack direction="row" spacing={1.5}>
-          <TextField
-            fullWidth
-            hiddenLabel
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Rechercher une équipe…"
-            size="small"
-            slotProps={{ htmlInput: { 'aria-label': 'Rechercher une équipe' } }}
-            value={searchQuery}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon color="action" fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: searchQuery ? (
-                <InputAdornment position="end">
-                  <IconButton
-                    aria-label="Effacer la recherche"
-                    edge="end"
-                    onClick={() => setSearchQuery('')}
-                    size="small"
-                  >
-                    <CloseIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ) : null,
-            }}
-            sx={{
-              maxWidth: 520,
-              '& .MuiOutlinedInput-root': {
-                bgcolor: 'action.hover',
-                borderRadius: 999,
-                '& fieldset': { borderColor: 'transparent' },
-                '&:hover fieldset': { borderColor: 'divider' },
-              },
-            }}
-          />
-
-          <Tooltip title="Inverser l’ordre alphabétique">
-            <Button
-              aria-label={sortDirection === 'ascending' ? 'Tri actuel A à Z. Inverser en Z à A' : 'Tri actuel Z à A. Inverser en A à Z'}
-              color="inherit"
-              endIcon={sortDirection === 'ascending' ? <ArrowDownwardIcon /> : <ArrowUpwardIcon />}
-              onClick={() => setSortDirection((current) => current === 'ascending' ? 'descending' : 'ascending')}
-              startIcon={<SortByAlphaIcon />}
-              variant="outlined"
-              sx={{ borderColor: 'divider', borderRadius: 999, flexShrink: 0, whiteSpace: 'nowrap' }}
-            >
-              {sortDirection === 'ascending' ? 'A → Z' : 'Z → A'}
-            </Button>
-          </Tooltip>
-          <Box sx={{ flexGrow: 1 }} />
-          <Chip
-            label={resultLabel}
-            size="small"
-            sx={{ alignSelf: 'center', display: { xs: 'none', sm: 'inline-flex' }, fontWeight: 700 }}
-          />
-        </Stack>
+    <Box>
+      <Stack direction="row" spacing={1.25} sx={{ mb: 2.25 }}>
+        <TextField
+          fullWidth
+          hiddenLabel
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Rechercher une équipe…"
+          size="small"
+          slotProps={{ htmlInput: { 'aria-label': 'Rechercher une équipe' } }}
+          value={searchQuery}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon color="action" fontSize="small" />
+              </InputAdornment>
+            ),
+            endAdornment: searchQuery ? (
+              <InputAdornment position="end">
+                <Typography variant="caption" role="status" sx={{ mr: 1, whiteSpace: 'nowrap' }}>
+                  {displayedTeams.length} / {teams.length}
+                </Typography>
+                <IconButton
+                  aria-label="Effacer la recherche"
+                  edge="end"
+                  onClick={() => setSearchQuery('')}
+                  size="small"
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </InputAdornment>
+            ) : null,
+          }}
+          sx={{
+            minWidth: 0,
+            '& .MuiOutlinedInput-root': {
+              bgcolor: 'action.hover',
+              borderRadius: 3,
+              minHeight: 44,
+              '& fieldset': { borderColor: 'transparent' },
+              '&:hover fieldset': { borderColor: 'divider' },
+            },
+          }}
+        />
+        <Tooltip title="Inverser l’ordre alphabétique">
+          <Button
+            aria-label={sortDirection === 'ascending' ? 'Tri actuel A à Z. Inverser en Z à A' : 'Tri actuel Z à A. Inverser en A à Z'}
+            color="inherit"
+            onClick={() => setSortDirection((current) => current === 'ascending' ? 'descending' : 'ascending')}
+            variant="outlined"
+            sx={{ borderColor: 'divider', borderRadius: 3, minHeight: 44, px: 2, fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}
+          >
+            {sortDirection === 'ascending' ? 'A → Z' : 'Z → A'}
+          </Button>
+        </Tooltip>
       </Stack>
 
       {displayedTeams.length === 0 ? (
@@ -143,11 +121,12 @@ export const TeamList = ({ onDelete, onEdit, onToggleCheckIn, pendingTeamIds, te
           component="ul"
           sx={{
             display: 'grid',
-            gap: 1.5,
+            columnGap: 1.75,
+            rowGap: 1.25,
             gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
             listStyle: 'none',
             m: 0,
-            p: { xs: 2, sm: 2.5 },
+            p: 0,
           }}
         >
           {displayedTeams.map((team) => (
@@ -158,24 +137,23 @@ export const TeamList = ({ onDelete, onEdit, onToggleCheckIn, pendingTeamIds, te
               variant="outlined"
               sx={{
                 alignItems: 'center',
-                borderRadius: 2.5,
+                borderRadius: 3.5,
                 display: 'flex',
-                gap: { xs: 0.5, sm: 1.5 },
-                minHeight: 76,
-                p: 1.5,
-                transition: 'border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease',
-                '&:hover': { borderColor: 'text.secondary', boxShadow: 2, transform: 'translateY(-1px)' },
-                '& .team-actions': { opacity: { xs: 1, md: 0.45 }, transition: 'opacity 160ms ease' },
+                minHeight: 66,
+                pl: 2,
+                pr: 1,
+                py: 1,
+                '& .MuiIconButton-root': {
+                  p: 1,
+                  '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 },
+                },
+                transition: 'background-color 150ms ease',
+                '&:hover': { bgcolor: 'action.hover' },
+                '& .team-actions': { opacity: { xs: 1, md: 0.45 }, transition: 'opacity 150ms ease' },
                 '&:hover .team-actions, &:focus-within .team-actions': { opacity: 1 },
               }}
             >
-              <Avatar
-                aria-hidden="true"
-                sx={{ display: { xs: 'none', sm: 'flex' }, bgcolor: 'secondary.main', color: 'secondary.contrastText', fontSize: 16, fontWeight: 900 }}
-              >
-                {team.name.trim().charAt(0).toLocaleUpperCase('fr')}
-              </Avatar>
-              <Typography fontWeight={750} sx={{ flex: 1, minWidth: 0 }} noWrap>
+              <Typography fontWeight={600} fontSize={15} sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', mr: 1 }}>
                 {team.name}
               </Typography>
               <Tooltip title={team.checkedIn ? 'Présence confirmée – annuler' : 'Présence à confirmer'}>
@@ -188,14 +166,13 @@ export const TeamList = ({ onDelete, onEdit, onToggleCheckIn, pendingTeamIds, te
                     onClick={() => onToggleCheckIn(team)}
                     size="small"
                   >
-                    <CheckCircleIcon />
+                    <CheckCircleIcon sx={{ fontSize: 22 }} />
                   </IconButton>
                 </span>
               </Tooltip>
               <Stack
                 className="team-actions"
                 direction="row"
-                spacing={0.5}
                 sx={{ flexShrink: 0 }}
               >
                 <Tooltip title="Modifier">
@@ -205,7 +182,7 @@ export const TeamList = ({ onDelete, onEdit, onToggleCheckIn, pendingTeamIds, te
                     onClick={() => onEdit(team)}
                     size="small"
                   >
-                    <EditIcon fontSize="small" />
+                    <EditOutlinedIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title="Supprimer">
@@ -218,6 +195,6 @@ export const TeamList = ({ onDelete, onEdit, onToggleCheckIn, pendingTeamIds, te
           ))}
         </Box>
       )}
-    </Paper>
+    </Box>
   )
 }

@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
-import GroupsIcon from '@mui/icons-material/Groups'
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd'
 import {
   Alert,
+  Button,
   CircularProgress,
   Drawer,
   Stack,
-  Typography,
+  ListItemIcon,
+  Menu,
+  MenuItem,
   useMediaQuery,
   useTheme,
 } from '@mui/material'
 import { useSWRConfig } from 'swr'
-import { AdminCreateSpeedDial } from '../../components/admin/AdminCreateSpeedDial'
+import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
 import { BulkCreateTeamsForm } from '../../components/admin/BulkCreateTeamsForm'
 import { ManageTeamForm } from '../../components/admin/ManageTeamForm'
 import { TeamList } from '../../components/admin/TeamList'
@@ -37,6 +40,7 @@ export const AdminTeamsView = () => {
   const { mutate } = useSWRConfig()
   const [pendingTeamIds, setPendingTeamIds] = useState<string[]>([])
   const [checkInError, setCheckInError] = useState<string | null>(null)
+  const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null)
   const [drawerMode, setDrawerMode] = useState<TeamDrawerMode>('idle')
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null)
   const theme = useTheme()
@@ -48,6 +52,7 @@ export const AdminTeamsView = () => {
   }
 
   const openCreateDrawer = (mode: 'bulk-create' | 'create') => {
+    setAddAnchor(null)
     setSelectedTeam(null)
     setDrawerMode(mode)
   }
@@ -134,10 +139,42 @@ export const AdminTeamsView = () => {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" gap={1.5}>
-        <GroupsIcon fontSize="large" />
-        <Typography variant="h1">Équipes</Typography>
-      </Stack>
+      <AdminPageTitle
+        title="Équipes"
+        icon={<GroupsOutlinedIcon />}
+        count={isLoading || errorMessage ? undefined : teams.length}
+        actions={
+          <Button
+            aria-label="Ajouter des équipes"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(addAnchor)}
+            disableElevation
+            variant="contained"
+            startIcon={<AddIcon color="secondary" />}
+            onClick={(event) => setAddAnchor(event.currentTarget)}
+            sx={{ borderRadius: 999, textTransform: 'none', fontWeight: 700, px: { xs: 1.5, sm: 2.25 }, minHeight: 42 }}
+          >
+            Ajouter
+          </Button>
+        }
+      />
+      <Menu
+        anchorEl={addAnchor}
+        open={Boolean(addAnchor)}
+        onClose={() => setAddAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { sx: { mt: 1, borderRadius: 3 } } }}
+      >
+        <MenuItem onClick={() => openCreateDrawer('create')}>
+          <ListItemIcon><AddIcon fontSize="small" /></ListItemIcon>
+          Créer une équipe
+        </MenuItem>
+        <MenuItem onClick={() => openCreateDrawer('bulk-create')}>
+          <ListItemIcon><PlaylistAddIcon fontSize="small" /></ListItemIcon>
+          Créer plusieurs équipes
+        </MenuItem>
+      </Menu>
 
       {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
 
@@ -158,22 +195,6 @@ export const AdminTeamsView = () => {
           teams={teams}
         />
       )}
-
-      <AdminCreateSpeedDial
-        actions={[
-          {
-            icon: <AddIcon />,
-            label: 'Créer une équipe',
-            onClick: () => openCreateDrawer('create'),
-          },
-          {
-            icon: <PlaylistAddIcon />,
-            label: 'Créer plusieurs équipes',
-            onClick: () => openCreateDrawer('bulk-create'),
-          },
-        ]}
-        label="Ajouter des équipes"
-      />
 
       <Drawer
         anchor={isMobile ? 'bottom' : 'right'}
