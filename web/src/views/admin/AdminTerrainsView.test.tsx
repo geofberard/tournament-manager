@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminTerrainsView } from './AdminTerrainsView'
 import * as useGamesModule from '../../hooks/useGames'
 
@@ -17,11 +17,18 @@ const renderView = () => render(
 )
 
 describe('AdminTerrainsView', () => {
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it('should display current and upcoming games by court', () => {
+  it('should update court occupancy when the scheduled time arrives', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2099-06-18T11:59:45Z'))
     useGamesMock.mockReturnValue({
       errorMessage: null,
       isLoading: false,
@@ -42,8 +49,21 @@ describe('AdminTerrainsView', () => {
 
     expect(screen.getByRole('heading', { name: 'Terrains' })).toBeInTheDocument()
     expect(screen.getByText('Terrain 1')).toBeInTheDocument()
-    expect(screen.getByText('Aigles vs Lions')).toBeInTheDocument()
+    expect(screen.getByText('Aigles')).toBeInTheDocument()
+    expect(screen.getByText('Lions')).toBeInTheDocument()
     expect(screen.getByText('Arbitre : Panthères')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('Libre')).toBeInTheDocument()
+    expect(screen.getByText('0 en jeu · 1 libre')).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(30_000) })
+    expect(screen.getByText('En jeu')).toBeInTheDocument()
+    expect(screen.getByText('1 en jeu · 0 libre')).toBeInTheDocument()
+  })
+
+  it('should display a message when there are no games', () => {
+    useGamesMock.mockReturnValue({ games: [], isLoading: false, errorMessage: null })
+    renderView()
+    expect(screen.getByText('Aucun match planifié sur les terrains.')).toBeInTheDocument()
   })
 
   it('should display loading and error states', () => {
