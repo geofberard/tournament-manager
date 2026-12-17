@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 580" fill="none">
+  <defs>
+    <clipPath id="ball"><circle r="180"/></clipPath>
+    <path id="branch" d="M0 0V-36M-9 -26L0 -17L9 -26"/>
+    <g id="snow" stroke="#fff9e7" stroke-width="5" stroke-linecap="round">
+      <use href="#branch"/>
+      <use href="#branch" transform="rotate(60)"/>
+      <use href="#branch" transform="rotate(120)"/>
+      <use href="#branch" transform="rotate(180)"/>
+      <use href="#branch" transform="rotate(240)"/>
+      <use href="#branch" transform="rotate(300)"/>
+    </g>
+    <path id="star" d="M0 -35Q4 -4 28 0Q4 4 0 35Q-4 4 -28 0Q-4 -4 0 -35" fill="#faf6e9"/>
+  </defs>
+
+  <circle cx="370" cy="292" r="253" fill="#efbf54"/>
+  <g transform="translate(427 239) rotate(-35)">
+    <path d="M-635 -166H0V166H-735L-132 113L-690 87L-208 51L-740 23L-125 -30L-724 -54L-152 -105Z" fill="#121212"/>
+    <path d="M-688 -141H-71L-170 -120ZM-693 4L-102 -55L-153 -16ZM-850 113L-126 76L-76 101Z" fill="#faf6e9"/>
+    <path d="M-625 -80L-127 -99L-212 -75ZM-480 46L-65 13L-201 47Z" fill="#efbf54"/>
+  </g>
+
+  <g transform="translate(427 239)">
+    <circle r="192" fill="#faf6e9" stroke="#121212" stroke-width="8"/>
+    <g clip-path="url(#ball)" fill="#121212">
+      <path d="M-144 -115C-110 -132 -105 -87 -89 -31
+               C-48 -27 4 -44 38 -83S116 -134 167 -87L192 -12
+               C173 -71 139 -58 106 -19S14 38 -46 24
+               C-83 99 -45 133 32 180L-72 190
+               C-122 151 -139 97 -108 39
+               C-138 -14 -154 -47 -185 -36Z"/>
+      <path d="M-89 -31L-82 10L-108 39M-82 10L-46 24"
+            stroke="#faf6e9" stroke-width="3" fill="none"/>
+      <path d="M-134 -108Q-88 -151 -15 -166Q35 -160 61 -104
+               M-16 153Q62 144 99 98Q142 86 166 69"
+            fill="none" stroke="#121212" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-180 47Q-18 280 180 33V190H-180Z"/>
+    </g>
+    <circle r="180" stroke="#121212" stroke-width="7"/>
+  </g>
+
+  <use href="#snow" transform="translate(199 85) scale(1.3)"/>
+  <use href="#snow" transform="translate(606 430) scale(1.36)"/>
+  <use href="#snow" transform="translate(356 505) scale(.85)"/>
+  <use href="#star" transform="translate(540 493) scale(.7)"/>
+  <use href="#star" transform="translate(136 201) scale(.85)"/>
+  <g fill="#faf6e9">
+    <circle cx="309" cy="44" r="5"/>
+    <circle cx="628" cy="346" r="5"/>
+    <circle cx="459" cy="537" r="4"/>
+    <circle cx="247" cy="155" r="4"/>
+  </g>
+</svg>

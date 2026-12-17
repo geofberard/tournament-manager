@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TeamLoginCard } from './TeamLoginCard'
@@ -25,6 +25,18 @@ const renderCard = (props?: Partial<React.ComponentProps<typeof TeamLoginCard>>)
 
 describe('TeamLoginCard', () => {
   afterEach(cleanup)
+
+  it('opens and closes help without selecting a team or linking to the public site', async () => {
+    const onTeamChange = vi.fn()
+    renderCard({ onTeamChange, teams: [] })
+    expect(screen.queryByRole('link', { name: /espace public/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mon équipe n’apparaît pas ?' }))
+    const help = screen.getByRole('dialog', { name: 'Besoin d’aide ?' })
+    expect(help).toHaveTextContent('table de marque')
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+    await waitFor(() => expect(help).not.toBeInTheDocument())
+    expect(onTeamChange).not.toHaveBeenCalled()
+  })
 
   it('should render the available teams in the select menu', () => {
     // GIVEN

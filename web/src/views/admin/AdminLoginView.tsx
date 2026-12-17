@@ -1,4 +1,8 @@
-import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, IconButton, InputAdornment, Stack, TextField } from '@mui/material'
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined'
+import { LoginLayout } from '../../components/shared/LoginLayout'
 import { useState, type FormEvent } from 'react'
 
 type AdminLoginViewProps = {
@@ -9,6 +13,7 @@ type AdminLoginViewProps = {
 export const AdminLoginView = ({ isLoading = false, onLogin }: AdminLoginViewProps) => {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -18,43 +23,66 @@ export const AdminLoginView = ({ isLoading = false, onLogin }: AdminLoginViewPro
     try {
       await onLogin(username, password)
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'La connexion a echoue.')
+      setErrorMessage(error instanceof Error ? error.message : 'La connexion a échoué.')
     }
   }
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 480, mx: 'auto', py: { xs: 4, md: 10 }, px: 2 }}>
-      <Typography variant="h1">Connexion admin</Typography>
-      <Card variant="outlined">
-        <CardContent>
-          <Stack component="form" spacing={2.5} onSubmit={handleSubmit}>
-            <Typography color="text.secondary">
-              Cette zone a son propre login, séparé de la sélection d'équipe.
-            </Typography>
-            {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
-            <TextField
-              label="Nom d'utilisateur"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              autoComplete="username"
-              disabled={isLoading}
-              required
-            />
-            <TextField
-              label="Mot de passe"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
-              disabled={isLoading}
-              required
-            />
-            <Button variant="contained" color="primary" type="submit" disabled={isLoading}>
-              Se connecter
-            </Button>
-          </Stack>
-        </CardContent>
-      </Card>
-    </Stack>
+    <LoginLayout variant="admin">
+      <Stack
+        component="form"
+        spacing={2.5}
+        onSubmit={handleSubmit}
+        sx={{
+          '& .MuiInputLabel-root, & .MuiOutlinedInput-root': { fontFamily: 'inherit' },
+          '& .MuiOutlinedInput-root': { borderRadius: 3 },
+        }}
+      >
+        {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+        <TextField
+          label="Nom d'utilisateur"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          autoComplete="username"
+          disabled={isLoading}
+          required
+        />
+        <TextField
+          label="Mot de passe"
+          type={showPassword ? 'text' : 'password'}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          autoComplete="current-password"
+          disabled={isLoading}
+          required
+          slotProps={{
+            input: {
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    edge="end"
+                    aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    onClick={() => setShowPassword(!showPassword)}
+                    disabled={isLoading}
+                  >
+                    {showPassword ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        <Button
+          variant="contained"
+          type="submit"
+          disabled={isLoading}
+          disableElevation
+          className="login-action"
+          endIcon={<ArrowForwardIcon />}
+        >
+          {isLoading ? 'Connexion en cours…' : 'Se connecter'}
+        </Button>
+      </Stack>
+    </LoginLayout>
   )
 }

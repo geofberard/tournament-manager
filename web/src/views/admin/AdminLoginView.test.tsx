@@ -1,9 +1,22 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdminLoginView } from './AdminLoginView'
 
 describe('AdminLoginView', () => {
+  afterEach(cleanup)
+
+  it('toggles password visibility without submitting the form', () => {
+    const onLogin = vi.fn()
+    render(<AdminLoginView onLogin={onLogin} />)
+    const password = screen.getByLabelText(/^Mot de passe/)
+    fireEvent.click(screen.getByRole('button', { name: 'Afficher le mot de passe' }))
+    expect(password).toHaveAttribute('type', 'text')
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer le mot de passe' }))
+    expect(password).toHaveAttribute('type', 'password')
+    expect(onLogin).not.toHaveBeenCalled()
+  })
+
   it('should call the login handler with credentials', async () => {
     // GIVEN
     const onLogin = vi.fn().mockResolvedValue(undefined)

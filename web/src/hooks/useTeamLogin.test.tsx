@@ -1,5 +1,4 @@
 import { act, renderHook } from '@testing-library/react'
-import type { SelectChangeEvent } from '@mui/material'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTeamLogin } from './useTeamLogin'
 import * as currentTeamService from '../services/currentTeamService'
@@ -19,9 +18,6 @@ const teams: Team[] = [
   { id: 'team-1', name: 'Aigles' },
   { id: 'team-2', name: 'Tigres', checkedIn: true },
 ]
-
-const createSelectEvent = (value: string) =>
-  ({ target: { value } } as SelectChangeEvent<string>)
 
 describe('useTeamLogin', () => {
   beforeEach(() => {
@@ -43,7 +39,7 @@ describe('useTeamLogin', () => {
     getCurrentTeamMock.mockReturnValueOnce(null)
     const { result } = renderHook(() => useTeamLogin())
 
-    act(() => result.current.handleTeamChange(teams, createSelectEvent('team-1')))
+    act(() => result.current.handleTeamChange(teams, 'team-1'))
 
     expect(result.current.currentTeam).toBeNull()
     expect(setCurrentTeamMock).not.toHaveBeenCalled()
@@ -56,7 +52,7 @@ describe('useTeamLogin', () => {
     // WHEN
     const { result } = renderHook(() => useTeamLogin())
     act(() => {
-      result.current.handleTeamChange(teams, createSelectEvent('team-2'))
+      result.current.handleTeamChange(teams, 'team-2')
     })
 
     // THEN
@@ -72,7 +68,7 @@ describe('useTeamLogin', () => {
     // WHEN
     const { result } = renderHook(() => useTeamLogin())
     act(() => {
-      result.current.handleTeamChange(teams, createSelectEvent(''))
+      result.current.handleTeamChange(teams, '')
     })
 
     // THEN
@@ -87,7 +83,7 @@ describe('useTeamLogin', () => {
     // WHEN
     const { result } = renderHook(() => useTeamLogin())
     act(() => {
-      result.current.handleTeamChange(teams, createSelectEvent('missing-team'))
+      result.current.handleTeamChange(teams, 'missing-team')
     })
 
     // THEN

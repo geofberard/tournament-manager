@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { SelectChangeEvent } from '@mui/material'
 import type { Team } from '../services/teamsService'
 import {
   clearCurrentTeam,
@@ -10,7 +9,7 @@ import {
 type UseTeamLoginResult = {
   currentTeam: Team | null
   clearTeamSelection: () => void
-  handleTeamChange: (teams: Team[], event: SelectChangeEvent<string>) => void
+  handleTeamChange: (teams: Team[], teamId: string) => void
 }
 
 const findSelectedTeam = (teams: Team[], teamId: string) =>
@@ -24,8 +23,8 @@ export function useTeamLogin(): UseTeamLoginResult {
     clearCurrentTeam()
   }
 
-  const handleTeamChange = (teams: Team[], event: SelectChangeEvent<string>) => {
-    const selectedTeam = findSelectedTeam(teams, event.target.value)
+  const handleTeamChange = (teams: Team[], teamId: string) => {
+    const selectedTeam = findSelectedTeam(teams, teamId)
 
     if (!selectedTeam) {
       clearTeamSelection()

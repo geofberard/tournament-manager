@@ -1,0 +1,12 @@
+@font-face {
+  font-family: 'Login Montserrat';
+  src: url('../../assets/fonts/montserrat-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.login-layout,
+.login-drawer {
+  font-family: 'Login Montserrat', sans-serif;
+}

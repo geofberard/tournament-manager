@@ -1,26 +1,30 @@
+import { MobileTeamPicker } from './MobileTeamPicker'
 import { useState } from 'react'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import {
   Alert,
-  Card,
-  CardContent,
-  CardMedia,
+  Box,
+  Button,
+  Drawer,
+  Link,
   CircularProgress,
   FormControl,
-  InputLabel,
   MenuItem,
   Select,
-  type SelectChangeEvent,
+  useMediaQuery,
+  useTheme,
   Typography,
 } from '@mui/material'
-import scufMiniature from '../../assets/scuf-miniature.png'
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline'
 import type { Team } from '../../services/teamsService'
 
 type TeamLoginCardProps = {
   currentTeam: Team | null
   errorMessage: string | null
   isLoading: boolean
-  onTeamChange: (event: SelectChangeEvent<string>) => void
+  onTeamChange: (teamId: string) => void
   teams: Team[]
 }
 
@@ -31,85 +35,122 @@ export const TeamLoginCard = ({
   onTeamChange,
   teams,
 }: TeamLoginCardProps) => {
+  const mobile = useMediaQuery(useTheme().breakpoints.down('md'))
+  const [helpOpen, setHelpOpen] = useState(false)
   const [lockedTeamId, setLockedTeamId] = useState<string | null>(null)
   const showCheckInNotice = teams.some((team) => team.id === lockedTeamId && !team.checkedIn)
 
-  const handleChange = (event: SelectChangeEvent<string>) => {
-    const team = teams.find(({ id }) => id === event.target.value)
+  const handleChange = (teamId: string) => {
+    const team = teams.find(({ id }) => id === teamId)
     if (team && !team.checkedIn) {
       setLockedTeamId(team.id)
       return
     }
 
     setLockedTeamId(null)
-    onTeamChange(event)
+    onTeamChange(teamId)
   }
 
   return (
     <>
-      <Card sx={{ maxWidth: '400px', width: '100%' }} elevation={5}>
-        <CardMedia
-          component="img"
-          alt="VolleyBall"
-          image={scufMiniature}
-          title=""
-        />
-        <CardContent sx={{ textAlign: 'center', p: 4 }}>
-          {isLoading ? <CircularProgress /> : null}
-
-          {errorMessage ? (
-            <Alert severity="error" sx={{ textAlign: 'left' }}>
-              {errorMessage}
-            </Alert>
-          ) : null}
-
-          {!isLoading && !errorMessage ? (
-            <FormControl fullWidth>
-              <InputLabel id="team-selector-label">Choisir une équipe</InputLabel>
-              <Select
-                labelId="team-selector-label"
-                value={currentTeam?.id ?? ''}
-                label="Choisir une équipe"
-                onChange={handleChange}
-              >
-                <MenuItem value="">
-                  <em>Aucune</em>
+      <Box component="p" sx={{ m: 0, mb: { xs: 3, md: 4 }, color: '#606064', lineHeight: 1.65 }}>
+        Retrouvez vos matchs, vos résultats et vos arbitrages.
+      </Box>
+      {isLoading ? <CircularProgress aria-label="Chargement des équipes" /> : errorMessage ? (
+        <Alert severity="error">{errorMessage}</Alert>
+      ) : teams.length === 0 ? (
+        <Alert severity="info">Aucune équipe disponible.</Alert>
+      ) : (
+        <FormControl fullWidth>
+          {mobile ? (
+            <MobileTeamPicker teams={teams} onSelect={handleChange} />
+          ) : (
+            <Select
+              className="login-action"
+              inputProps={{ 'aria-label': 'Choisir une équipe' }}
+              value={currentTeam?.id ?? ''}
+              displayEmpty
+              renderValue={() => currentTeam?.name ?? 'Choisir une équipe'}
+              IconComponent={ExpandMoreIcon}
+              onChange={(event) => handleChange(event.target.value)}
+              sx={{
+                '& .MuiSelect-select': { pl: 7 },
+                '& .MuiSelect-icon': { right: 16 },
+              }}
+            >
+              {teams.map((team) => (
+                <MenuItem
+                  key={team.id}
+                  value={team.id}
+                  aria-label={team.checkedIn ? team.name : `${team.name}, enregistrement requis`}
+                  sx={{ gap: 1, color: team.checkedIn ? 'text.primary' : 'text.secondary' }}
+                >
+                  <Typography component="span" sx={{ flex: 1, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                    {team.name}
+                  </Typography>
+                  {!team.checkedIn && <LockOutlinedIcon fontSize="small" />}
                 </MenuItem>
-                {teams.map((team) => (
-                  <MenuItem
-                    key={team.id}
-                    value={team.id}
-                    aria-label={team.checkedIn ? team.name : `${team.name}, enregistrement requis`}
-                    sx={{ gap: 1, color: team.checkedIn ? 'text.primary' : 'text.secondary' }}
-                  >
-                    <Typography component="span" sx={{ flex: 1, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
-                      {team.name}
-                    </Typography>
-                    {!team.checkedIn && <LockOutlinedIcon fontSize="small" />}
-                  </MenuItem>
-                ))}
-              </Select>
-              {showCheckInNotice && (
-                <Alert severity="info" role="status" sx={{ mt: 1.5, borderRadius: 2, textAlign: 'left' }}>
-                  Merci de vous enregistrer à la table de marque.
-                </Alert>
-              )}
-            </FormControl>
-          ) : null}
-
-          {!isLoading && !errorMessage && currentTeam ? (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-              Équipe sélectionnée : {currentTeam.name}
-            </Typography>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      {!isLoading && !errorMessage && teams.length === 0 ? (
-        <Alert severity="info" sx={{ mt: 2, maxWidth: '400px', width: '100%' }}>
-          Aucune équipe disponible.
-        </Alert>
-      ) : null}
+              ))}
+            </Select>
+          )}
+          <GroupsOutlinedIcon sx={{ position: 'absolute', top: 20, left: 20, color: 'white', pointerEvents: 'none' }} />
+          {showCheckInNotice && (
+            <Alert severity="info" role="status" sx={{ mt: 1.5, borderRadius: 2, textAlign: 'left' }}>
+              Merci de vous enregistrer à la table de marque.
+            </Alert>
+          )}
+        </FormControl>
+      )}
+      {!isLoading && !errorMessage && currentTeam && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+          Équipe sélectionnée : {currentTeam.name}
+        </Typography>
+      )}
+      <Box sx={{ mt: { xs: 3, md: 4 }, pt: { xs: 2, md: 3 }, textAlign: { xs: 'center', md: 'left' }, borderTop: '1px solid #e6e6e6' }}>
+        <Link
+          component="button"
+          type="button"
+          aria-haspopup="dialog"
+          color="inherit"
+          underline="hover"
+          onClick={() => setHelpOpen(true)}
+          sx={{
+            display: 'inline-flex', gap: 1, alignItems: 'center', minHeight: 44,
+            fontSize: 14, fontWeight: 700, fontFamily: 'inherit',
+          }}
+        >
+          Mon équipe n’apparaît pas ? <HelpOutlineIcon fontSize="small" />
+        </Link>
+      </Box>
+      <Drawer
+        anchor="bottom"
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        slotProps={{
+          paper: {
+            className: 'login-drawer',
+            role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'team-help-title',
+            sx: {
+              mx: 'auto', maxWidth: 520, borderRadius: '24px 24px 0 0',
+              p: 3, pb: 'max(24px, env(safe-area-inset-bottom))',
+            },
+          },
+        }}
+      >
+        <Box component="h2" id="team-help-title" sx={{ m: 0, fontSize: 22 }}>Besoin d’aide ?</Box>
+        <Box sx={{ color: '#606064', lineHeight: 1.6 }}>
+          <p>Vérifiez que votre équipe est bien inscrite au tournoi et que votre présence a été confirmée à la table de marque.</p>
+          <p>Si votre équipe n’apparaît toujours pas, contactez l’organisation.</p>
+        </Box>
+        <Button
+          variant="contained"
+          disableElevation
+          onClick={() => setHelpOpen(false)}
+          sx={{ minHeight: 48, borderRadius: 3, font: 'inherit', fontWeight: 700, textTransform: 'none' }}
+        >
+          Fermer
+        </Button>
+      </Drawer>
     </>
   )
 }
