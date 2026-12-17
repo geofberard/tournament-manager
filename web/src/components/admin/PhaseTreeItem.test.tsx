@@ -19,7 +19,7 @@ describe('PhaseTreeItem', () => {
   const renderTreeItem = () => {
     const onDelete = vi.fn()
     const onEdit = vi.fn()
-    render(<PhaseTreeItem node={node} onDelete={onDelete} onEdit={onEdit} />)
+    render(<PhaseTreeItem node={node} onAddChild={vi.fn()} onDelete={onDelete} onEdit={onEdit} />)
     return { onDelete, onEdit }
   }
 

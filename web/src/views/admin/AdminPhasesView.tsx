@@ -1,16 +1,17 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Alert,
+  Button,
   CircularProgress,
   Drawer,
   Stack,
-  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import AccountTreeIcon from '@mui/icons-material/AccountTree'
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
+import AddIcon from '@mui/icons-material/Add'
 import { useSWRConfig } from 'swr'
-import { AdminCreateFab } from '../../components/admin/AdminCreateFab'
+import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
 import { ManagePhaseForm } from '../../components/admin/ManagePhaseForm'
 import { PhaseTreeRoot } from '../../components/admin/PhaseTreeRoot'
 import { usePhaseTree } from '../../hooks/usePhaseTree'
@@ -35,10 +36,11 @@ const toPhasePayload = (phase: Phase): PhasePayload => ({
 })
 
 export const AdminPhasesView = () => {
-  const { phaseTree, isLoading, errorMessage } = usePhaseTree()
+  const { phases, phaseTree, isLoading, errorMessage } = usePhaseTree()
   const { mutate } = useSWRConfig()
   const [drawerMode, setDrawerMode] = useState<PhaseDrawerMode>('idle')
   const [selectedPhase, setSelectedPhase] = useState<Phase | null>(null)
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
 
@@ -47,8 +49,8 @@ export const AdminPhasesView = () => {
     setSelectedPhase(null)
   }
 
-  const openCreateDrawer = () => {
-    setSelectedPhase(null)
+  const openCreateDrawer = (parent?: Phase) => {
+    setSelectedPhase(parent ?? null)
     setDrawerMode('create')
   }
 
@@ -92,10 +94,23 @@ export const AdminPhasesView = () => {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" gap={1.5}>
-        <AccountTreeIcon fontSize="large" />
-        <Typography variant="h1">Phases</Typography>
-      </Stack>
+      <AdminPageTitle
+        title="Phases"
+        icon={<AccountTreeOutlinedIcon />}
+        count={isLoading || errorMessage ? undefined : phases.length}
+        actions={
+          <Button
+            aria-label="Ajouter une phase"
+            disableElevation
+            variant="contained"
+            startIcon={<AddIcon color="secondary" />}
+            onClick={() => openCreateDrawer()}
+            sx={{ borderRadius: 999, textTransform: 'none', fontWeight: 700, px: { xs: 1.5, sm: 2.25 }, minHeight: 42 }}
+          >
+            Ajouter
+          </Button>
+        }
+      />
 
       {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
 
@@ -108,17 +123,24 @@ export const AdminPhasesView = () => {
       ) : (
         <PhaseTreeRoot
           nodes={phaseTree}
+          onAddChild={openCreateDrawer}
           onDelete={deleteSelectedPhase}
           onEdit={openUpdateDrawer}
         />
       )}
 
-      <AdminCreateFab label="Ajouter une phase" onClick={openCreateDrawer} />
-
       <Drawer
         anchor={isMobile ? 'bottom' : 'right'}
         onClose={closeDrawer}
         open={drawerMode !== 'idle'}
+        slotProps={{
+          transition: {
+            onEntered: (panel) => {
+              // Leave focus alone if the user already picked a field during the transition.
+              if (panel === document.activeElement) nameInputRef.current?.focus()
+            },
+          },
+        }}
         PaperProps={{
           sx: {
             borderTopLeftRadius: { xs: 8, sm: 0 },
@@ -130,7 +152,8 @@ export const AdminPhasesView = () => {
       >
         {drawerMode === 'create' ? (
           <ManagePhaseForm
-            initialValue={emptyPhaseForm}
+            nameInputRef={nameInputRef}
+            initialValue={{ ...emptyPhaseForm, parentId: selectedPhase?.id }}
             onClose={closeDrawer}
             onSubmit={saveCreatedPhase}
             titleLabel="Nouvelle phase"
@@ -138,6 +161,7 @@ export const AdminPhasesView = () => {
         ) : null}
         {drawerMode === 'update' && selectedPhase ? (
           <ManagePhaseForm
+            nameInputRef={nameInputRef}
             currentPhaseId={selectedPhase.id}
             initialValue={toPhasePayload(selectedPhase)}
             onClose={closeDrawer}

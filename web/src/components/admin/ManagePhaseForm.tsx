@@ -1,4 +1,4 @@
-import type { ChangeEvent, FormEvent } from 'react'
+import type { ChangeEvent, FormEvent, Ref } from 'react'
 import { useState } from 'react'
 import {
   Alert,
@@ -20,6 +20,7 @@ import { PhaseSelect } from './PhaseSelect'
 
 type ManagePhaseFormProps = {
   currentPhaseId?: string
+  nameInputRef?: Ref<HTMLInputElement>
   initialValue: PhasePayload
   onClose: () => void
   onSubmit: (phasePayload: PhasePayload) => Promise<void>
@@ -28,6 +29,7 @@ type ManagePhaseFormProps = {
 
 export const ManagePhaseForm = ({
   currentPhaseId,
+  nameInputRef,
   initialValue,
   onClose,
   onSubmit,
@@ -104,10 +106,11 @@ export const ManagePhaseForm = ({
         {submitError ? <Alert severity="error">{submitError}</Alert> : null}
 
         <TextField
-          autoFocus
+          autoComplete="off"
+          inputRef={nameInputRef}
           fullWidth
           label="Nom"
-          name="name"
+          name="phaseName"
           onChange={handleTextChange('name')}
           required
           value={formValue.name}
@@ -126,6 +129,7 @@ export const ManagePhaseForm = ({
 
         <PhaseSelect
           allowEmpty
+          showPath
           isPhaseDisabled={isParentPhaseDisabled}
           label="Phase parente"
           onChange={handleParentChange}

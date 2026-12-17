@@ -28,23 +28,15 @@ const renderPhaseMenuItems = (
   ]
 })
 
-const findPhase = (nodes: PhaseNode[], phaseId: string): Phase | undefined => {
-  for (const node of nodes) {
-    if (node.phase.id === phaseId) {
-      return node.phase
-    }
-
-    const subPhase = findPhase(node.subPhases ?? [], phaseId)
-    if (subPhase) {
-      return subPhase
-    }
+const findPhasePath = (nodes: PhaseNode[], phaseId: string): Phase[] => {
+  for (const { phase, subPhases } of nodes) {
+    if (phase.id === phaseId) return [phase]
+    if (!subPhases) continue
+    const path = findPhasePath(subPhases, phaseId)
+    if (path.length) return [phase, ...path]
   }
-
-  return undefined
+  return []
 }
-
-const findPhaseName = (nodes: PhaseNode[], phaseId: string): string | undefined =>
-  findPhase(nodes, phaseId)?.name
 
 type PhaseSelectProps = {
   allowEmpty?: boolean
@@ -53,6 +45,7 @@ type PhaseSelectProps = {
   label?: string
   onChange: (phase?: Phase) => void
   value: string
+  showPath?: boolean
   condensed?: boolean
   required?: boolean
 }
@@ -60,6 +53,7 @@ type PhaseSelectProps = {
 export const PhaseSelect = ({
   allowEmpty = false,
   disabled = false,
+  showPath = false,
   condensed = false,
   required = false,
   isPhaseDisabled,
@@ -70,14 +64,20 @@ export const PhaseSelect = ({
   const { phaseTree } = usePhaseTree()
   const labelId = `phase-select-${label.toLowerCase().replace(/\s+/g, '-')}-label`
   const handleChange = (event: SelectChangeEvent) => {
-    onChange(findPhase(phaseTree, event.target.value))
+    onChange(findPhasePath(phaseTree, event.target.value).at(-1))
   }
   const renderValue = (phaseId: string) => {
     if (!phaseId && allowEmpty) {
       return ''
     }
 
-    return findPhaseName(phaseTree, phaseId) ?? phaseId
+    const path = findPhasePath(phaseTree, phaseId)
+    if (!showPath || !path.length) return path.at(-1)?.name ?? phaseId
+    return (
+      <Box component="span" sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+        {path.map((phase) => phase.name).join(' › ')}
+      </Box>
+    )
   }
 
   return (

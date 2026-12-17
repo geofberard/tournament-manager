@@ -1,15 +1,14 @@
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import CloseIcon from '@mui/icons-material/Close'
+import { AdminSearchField } from './AdminSearchField'
+import { normalizeSearchValue } from './normalizeSearchValue'
 import SearchIcon from '@mui/icons-material/Search'
 import {
   Box,
   Button,
   IconButton,
-  InputAdornment,
   Paper,
   Stack,
-  TextField,
   Tooltip,
   Typography,
 } from '@mui/material'
@@ -26,12 +25,6 @@ type TeamListProps = {
 }
 
 type SortDirection = 'ascending' | 'descending'
-
-const normalizeSearchValue = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('fr')
 
 const teamNameCollator = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' })
 
@@ -54,46 +47,12 @@ export const TeamList = ({ onDelete, onEdit, onToggleCheckIn, pendingTeamIds, te
   return (
     <Box>
       <Stack direction="row" spacing={1.25} sx={{ mb: 2.25 }}>
-        <TextField
-          fullWidth
-          hiddenLabel
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Rechercher une équipe…"
-          size="small"
-          slotProps={{ htmlInput: { 'aria-label': 'Rechercher une équipe' } }}
+        <AdminSearchField
+          label="Rechercher une équipe"
           value={searchQuery}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon color="action" fontSize="small" />
-              </InputAdornment>
-            ),
-            endAdornment: searchQuery ? (
-              <InputAdornment position="end">
-                <Typography variant="caption" role="status" sx={{ mr: 1, whiteSpace: 'nowrap' }}>
-                  {displayedTeams.length} / {teams.length}
-                </Typography>
-                <IconButton
-                  aria-label="Effacer la recherche"
-                  edge="end"
-                  onClick={() => setSearchQuery('')}
-                  size="small"
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </InputAdornment>
-            ) : null,
-          }}
-          sx={{
-            minWidth: 0,
-            '& .MuiOutlinedInput-root': {
-              bgcolor: 'action.hover',
-              borderRadius: 3,
-              minHeight: 44,
-              '& fieldset': { borderColor: 'transparent' },
-              '&:hover fieldset': { borderColor: 'divider' },
-            },
-          }}
+          onChange={setSearchQuery}
+          count={displayedTeams.length}
+          total={teams.length}
         />
         <Tooltip title="Inverser l’ordre alphabétique">
           <Button

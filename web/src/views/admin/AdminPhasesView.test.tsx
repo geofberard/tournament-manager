@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SWRConfig } from 'swr'
 import { AdminPhasesView } from './AdminPhasesView'
+import * as phasesService from '../../services/phasesService'
 import * as usePhasesModule from '../../hooks/usePhases'
 
 vi.mock('../../hooks/usePhases', () => ({
@@ -23,6 +24,7 @@ const renderView = () =>
 describe('AdminPhasesView', () => {
   afterEach(() => {
     cleanup()
+    vi.restoreAllMocks()
     vi.clearAllMocks()
   })
 
@@ -103,7 +105,7 @@ describe('AdminPhasesView', () => {
     expect(screen.getByText('Phases indisponibles')).toBeInTheDocument()
   })
 
-  it('should open the creation drawer', () => {
+  it('should focus the name field without autocomplete on creation', async () => {
     // GIVEN
     usePhasesMock.mockReturnValue({
       errorMessage: null,
@@ -118,10 +120,59 @@ describe('AdminPhasesView', () => {
 
     // THEN
     expect(screen.getByRole('heading', { name: 'Nouvelle phase' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Nom' })).toBeInTheDocument()
+    const name = screen.getByRole('textbox', { name: 'Nom' })
+    expect(name).toHaveAttribute('autocomplete', 'off')
+    await waitFor(() => expect(name).toHaveFocus())
   })
 
-  it('should open the update drawer for the selected phase', () => {
+  it('should prefill the parent from a root and reset it for a new top-level phase', async () => {
+    usePhasesMock.mockReturnValue({
+      errorMessage: null,
+      isLoading: false,
+      phases: [{ id: 'root', name: 'Finales', order: 2 }],
+    })
+    renderView()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une sous-phase à Finales' }))
+    expect(screen.getByRole('combobox', { name: 'Phase parente' })).toHaveTextContent('Finales')
+    expect(screen.getByRole('textbox', { name: 'Nom' })).toHaveValue('')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter une phase' }))
+    expect(screen.getByRole('combobox', { name: 'Phase parente' })).not.toHaveTextContent('Finales')
+  })
+
+  it('should find a nested phase and submit its id as the parent', async () => {
+    usePhasesMock.mockReturnValue({
+      errorMessage: null,
+      isLoading: false,
+      phases: [
+        { id: 'root', name: 'Finales', order: 1 },
+        { id: 'branch', name: 'Consolante', order: 1, parentId: 'root' },
+        { id: 'child', name: 'Série A', order: 1, parentId: 'branch' },
+        { id: 'other', name: 'Brassage', order: 2 },
+      ],
+    })
+    const create = vi.spyOn(phasesService, 'createPhase').mockResolvedValue({
+      id: 'new', name: 'Quart', order: 1, parentId: 'child',
+    })
+    renderView()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Rechercher une phase' }), {
+      target: { value: 'serie' },
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('1 / 4')
+    expect(screen.queryByText('Brassage')).not.toBeInTheDocument()
+    expect(screen.getByText('Finales')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une sous-phase à Série A' }))
+    expect(screen.getByRole('combobox', { name: 'Phase parente' })).toHaveTextContent('Finales › Consolante › Série A')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nom' }), { target: { value: 'Quart' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sauvegarder' }))
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Quart', parentId: 'child' }))
+    expect(await screen.findByRole('button', { name: 'Ajouter une phase' })).toBeVisible()
+  })
+
+  it('should open the update drawer for the selected phase', async () => {
     usePhasesMock.mockReturnValue({
       errorMessage: null,
       isLoading: false,
@@ -140,7 +191,9 @@ describe('AdminPhasesView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editer Principale' }))
 
     expect(screen.getByRole('heading', { name: 'Modifier la phase' })).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Principale')).toBeInTheDocument()
+    const name = screen.getByDisplayValue('Principale')
+    expect(name).toHaveAttribute('autocomplete', 'off')
+    await waitFor(() => expect(name).toHaveFocus())
     expect(screen.getByDisplayValue('Tableau principal')).toBeInTheDocument()
   })
 

@@ -23,10 +23,10 @@ describe('PhaseTreeRoot', () => {
   afterEach(cleanup)
 
   it('should render roots as accordions and children as phase tree items', () => {
-    render(<PhaseTreeRoot nodes={nodes} onDelete={vi.fn()} onEdit={vi.fn()} />)
+    render(<PhaseTreeRoot nodes={nodes} onAddChild={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Poules de brassage Organisation' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Phase finale Organisation' })).toBeInTheDocument()
+    expect(screen.getByText('Phase finale')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Poules de brassage Organisation' }))
 
