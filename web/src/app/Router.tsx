@@ -1,6 +1,5 @@
 import { CircularProgress, Stack } from '@mui/material'
 import LogoutIcon from '@mui/icons-material/Logout'
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import scufLogo from '../assets/scuf-logo.svg'
 import { AppShell } from '../components/shared/AppShell'
@@ -54,7 +53,7 @@ const TeamProtectedLayout = ({ currentTeam, onChangeTeam }: TeamProtectedLayoutP
       pages={teamRoutes}
       currentPath={location.pathname}
       onNavigate={handleNavigate}
-      actionIcon={<SwapHorizIcon />}
+      actionIcon={<LogoutIcon />}
       actionLabel="Changer d'équipe"
       onActionClick={onChangeTeam}
       logoSrc={scufLogo}

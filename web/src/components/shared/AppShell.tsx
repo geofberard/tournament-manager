@@ -1,4 +1,5 @@
-import { Box } from '@mui/material'
+import { Box, useMediaQuery, useTheme } from '@mui/material'
+import { FloatingNavigation } from './FloatingNavigation'
 import { NavigationMenu } from './NavigationMenu'
 import type { AppRoute } from '../../app/routes'
 
@@ -29,6 +30,8 @@ export const AppShell = ({
   subtitle,
   title,
 }: AppShellProps) => {
+  const theme = useTheme()
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
   const contentMaxWidth = 1200
 
   return (
@@ -48,7 +51,7 @@ export const AppShell = ({
           <NavigationMenu
             title={title}
             subtitle={subtitle}
-            pages={pages}
+            pages={isDesktop ? pages : []}
             currentPath={currentPath}
             onNavigate={onNavigate}
             actionIcon={actionIcon}
@@ -67,11 +70,15 @@ export const AppShell = ({
           mx: 'auto',
           width: '100%',
           px: { xs: 2, md: 3 },
-          py: { xs: 2, md: 3 },
+          pt: { xs: 2, md: 3 },
+          pb: { xs: 'calc(104px + env(safe-area-inset-bottom))', md: 3 },
         }}
       >
         {children}
       </Box>
+      {!isDesktop && (
+        <FloatingNavigation label={title} pages={pages} currentPath={currentPath} onNavigate={onNavigate} />
+      )}
     </Box>
   )
 }

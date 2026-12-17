@@ -502,7 +502,7 @@ describe('Router', () => {
 
     renderRouter()
 
-    expect(screen.getByTestId('SwapHorizIcon')).toBeInTheDocument()
+    expect(screen.getByTestId('LogoutIcon')).toBeInTheDocument()
 
     // WHEN
     fireEvent.click(screen.getByRole('button', { name: "Changer d'équipe" }))
