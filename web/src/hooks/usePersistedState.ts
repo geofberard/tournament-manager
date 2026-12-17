@@ -1,14 +1,24 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState } from 'react'
 
-export function usePersistedState <T>(key: string, initialValue: T): [T, (value: T) => void] {
+export function usePersistedState<T>(key: string, initialValue: T, decode?: (value: unknown) => T) {
   const [state, setState] = useState<T>(() => {
-    const storedValue = localStorage.getItem(key)
-    return storedValue ? JSON.parse(storedValue) : initialValue
+    try {
+      const storedValue = localStorage.getItem(key)
+      if (storedValue === null) return initialValue
+      const value = JSON.parse(storedValue)
+      return decode ? decode(value) : value
+    } catch {
+      return initialValue
+    }
   })
 
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(state))
+    try {
+      localStorage.setItem(key, JSON.stringify(state))
+    } catch {
+      // Keep the in-memory state when browser storage is blocked or full.
+    }
   }, [key, state])
 
-  return [state, setState]
+  return [state, setState] as const
 }

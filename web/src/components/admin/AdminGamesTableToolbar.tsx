@@ -1,9 +1,9 @@
 import EditIcon from '@mui/icons-material/Edit'
-import { Badge, Tooltip, Typography } from '@mui/material'
+import CloseIcon from '@mui/icons-material/Close'
+import { createPortal } from 'react-dom'
+import { Button, Tooltip, Typography } from '@mui/material'
 import {
   ColumnsPanelTrigger,
-  FilterPanelTrigger,
-  GridToolbarQuickFilter,
   Toolbar,
   ToolbarButton,
   type GridToolbarProps,
@@ -13,79 +13,57 @@ import { DeleteButton } from './DeleteButton'
 
 declare module '@mui/x-data-grid' {
   interface ToolbarPropsOverrides {
+    columnsContainer?: HTMLDivElement | null
     onBulkDelete: () => Promise<void>
     onBulkEdit: () => void
+    onClearSelection: () => void
     selectedGameCount: number
   }
 }
 
 type AdminGamesTableToolbarProps = GridToolbarProps & {
+  columnsContainer?: HTMLDivElement | null
   onBulkDelete: () => Promise<void>
   onBulkEdit: () => void
+  onClearSelection: () => void
   selectedGameCount: number
 }
 
 export const AdminGamesTableToolbar = ({
+  columnsContainer,
   onBulkDelete,
   onBulkEdit,
   selectedGameCount,
-  ...toolbarProps
+  onClearSelection,
 }: AdminGamesTableToolbarProps) => {
   const hasSelection = selectedGameCount > 0
   const rootProps = useGridRootProps()
 
   return (
-    <Toolbar>
-      {!rootProps.disableColumnSelector ? (
-        <Tooltip title={rootProps.localeText.toolbarColumns}>
-          <ColumnsPanelTrigger render={<ToolbarButton />}>
-            <rootProps.slots.columnSelectorIcon fontSize="small" />
-          </ColumnsPanelTrigger>
-        </Tooltip>
-      ) : null}
-      {!rootProps.disableColumnFilter ? (
-        <Tooltip title={rootProps.localeText.toolbarFilters}>
-          <FilterPanelTrigger
-            render={(triggerProps, state) => (
-              <ToolbarButton
-                {...triggerProps}
-                color={state.filterCount > 0 ? 'primary' : 'default'}
-              >
-                <Badge
-                  badgeContent={state.filterCount}
-                  color="primary"
-                  variant="dot"
-                >
-                  <rootProps.slots.openFilterButtonIcon fontSize="small" />
-                </Badge>
-              </ToolbarButton>
-            )}
-          />
-        </Tooltip>
-      ) : null}
-      <GridToolbarQuickFilter {...toolbarProps.quickFilterProps} />
-      {hasSelection ? (
-        <>
-          <Typography
-            color="text.secondary"
-            noWrap
-            sx={{ display: { xs: 'none', sm: 'block' } }}
-            variant="body2"
-          >
-            {selectedGameCount} match{selectedGameCount > 1 ? 's' : ''} selectionne
-            {selectedGameCount > 1 ? 's' : ''}
+    <>
+      {/* Keep the native trigger in the grid context while rendering it beside the filters. */}
+      {columnsContainer && !rootProps.disableColumnSelector && createPortal(
+        <ColumnsPanelTrigger
+          aria-label="Colonnes"
+          render={
+            <Button size="small" sx={{ textTransform: 'none', gap: 1, minWidth: 40 }}>
+              <rootProps.slots.columnSelectorIcon fontSize="small" />
+              <Typography component="span" variant="body2" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                Colonnes
+              </Typography>
+            </Button>
+          }
+        />,
+        columnsContainer,
+      )}
+      {hasSelection && (
+        <Toolbar>
+          <Typography variant="body2" fontWeight={600} sx={{ mr: 'auto' }}>
+            {selectedGameCount} match{selectedGameCount > 1 ? 's sélectionnés' : ' sélectionné'}
           </Typography>
-          <Typography
-            aria-label={`${selectedGameCount} match${selectedGameCount > 1 ? 's' : ''} selectionne${selectedGameCount > 1 ? 's' : ''}`}
-            color="text.secondary"
-            sx={{ display: { xs: 'block', sm: 'none' } }}
-            variant="body2"
-          >
-            {selectedGameCount}
-          </Typography>
-          <Tooltip title="Modifier les matchs selectionnes">
+          <Tooltip title="Modifier les matchs sélectionnés">
             <ToolbarButton
-              aria-label="Modifier les matchs selectionnes"
+              aria-label="Modifier les matchs sélectionnés"
               onClick={onBulkEdit}
               size="small"
             >
@@ -93,8 +71,11 @@ export const AdminGamesTableToolbar = ({
             </ToolbarButton>
           </Tooltip>
           <DeleteButton onConfirm={onBulkDelete} />
-        </>
-      ) : null}
-    </Toolbar>
+          <ToolbarButton aria-label="Effacer la sélection" onClick={onClearSelection}>
+            <CloseIcon fontSize="small" />
+          </ToolbarButton>
+        </Toolbar>
+      )}
+    </>
   )
 }

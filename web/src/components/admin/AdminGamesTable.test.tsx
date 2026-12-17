@@ -3,6 +3,7 @@ import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameStatus } from '../../generated/api-client'
 import type { Game } from '../../services/gamesService'
+import { useAdminGamesPreferences } from '../../hooks/useAdminGamesPreferences'
 import { AdminGamesTable } from './AdminGamesTable'
 
 const game: Game = {
@@ -38,10 +39,12 @@ const renderTable = (
   selectedGameIds = new Set<string>(),
   onBulkEdit = vi.fn(),
   onBulkDelete = vi.fn().mockResolvedValue(undefined),
-) =>
-  render(
-    <ThemeProvider theme={createTheme()}>
+) => {
+  function Table() {
+    const { grid } = useAdminGamesPreferences(games)
+    return (
       <AdminGamesTable
+        grid={grid}
         games={games}
         onBulkDelete={onBulkDelete}
         onBulkEdit={onBulkEdit}
@@ -50,8 +53,14 @@ const renderTable = (
         onSelectionChange={onSelectionChange}
         selectedGameIds={selectedGameIds}
       />
+    )
+  }
+  return render(
+    <ThemeProvider theme={createTheme()}>
+      <Table />
     </ThemeProvider>,
   )
+}
 
 describe('AdminGamesTable', () => {
   afterEach(() => {
@@ -66,13 +75,10 @@ describe('AdminGamesTable', () => {
     // THEN
     expect(screen.getByRole('columnheader', { name: /Heure/ })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /Score/ })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: /GamePath/ })).toBeInTheDocument()
-    expect(screen.queryByRole('columnheader', { name: /Groupe/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('columnheader', { name: /Sous-groupe/ })).not.toBeInTheDocument()
-    expect(
-      screen.getByLabelText('Chemin du match : Tournoi/2026 › Poules › Brassage'),
-    ).toHaveTextContent('Tournoi/2026›Poules›Brassage')
-    expect(screen.getAllByText('Brassage')).toHaveLength(2)
+    expect(screen.getByRole('columnheader', { name: /Terrain/ })).toBeInTheDocument()
+    expect(screen.getByText('Terminé')).toBeInTheDocument()
+    expect(screen.getByText('Tournoi/2026 › Poules')).toBeInTheDocument()
+    expect(screen.getAllByText('Brassage')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Modifier le score de Tigres' })).toHaveTextContent('21')
     expect(screen.getByRole('button', { name: 'Modifier le score de Lynx' })).toHaveTextContent('18')
     expect(screen.queryByText('Finale')).not.toBeInTheDocument()
@@ -83,6 +89,7 @@ describe('AdminGamesTable', () => {
     localStorage.setItem(
       'admin-games-grid-state-v1',
       JSON.stringify({
+        filter: { filterModel: { items: [], quickFilterValues: ['no-match'] } },
         columns: {
           columnVisibilityModel: {
             phase: false,
@@ -98,8 +105,18 @@ describe('AdminGamesTable', () => {
     renderTable([game])
 
     // THEN
+    expect(screen.getByText('Tigres')).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: /Phase/ })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /Heure/ })).toBeInTheDocument()
+  })
+
+  it('sorts times chronologically across months', () => {
+    renderTable([
+      { ...game, time: new Date(2026, 4, 1, 13) },
+      { ...game, id: 'early', court: 'Central', time: new Date(2026, 3, 30, 13) },
+    ])
+    fireEvent.click(screen.getByRole('columnheader', { name: /Heure/ }))
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Central')
   })
 
   it('should render games without a planned time', () => {
@@ -136,7 +153,7 @@ describe('AdminGamesTable', () => {
 
     // WHEN
     fireEvent.click(
-      screen.getByRole('row', { name: /Tournoi\/2026 › Poules › Brassage.*Tigres/ }),
+      screen.getByRole('row', { name: /Brassage.*Tournoi\/2026 › Poules.*Tigres/ }),
     )
 
     // THEN
@@ -185,10 +202,10 @@ describe('AdminGamesTable', () => {
     )
 
     // WHEN
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier les matchs selectionnes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier les matchs sélectionnés' }))
 
     // THEN
-    expect(screen.getByText('1 match selectionne')).toBeInTheDocument()
+    expect(screen.getByText('1 match sélectionné')).toBeInTheDocument()
     expect(onBulkEdit).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: 'Supprimer' })).toBeInTheDocument()
   })

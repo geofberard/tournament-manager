@@ -1,12 +1,14 @@
-import { Breadcrumbs, Card, CardContent, Typography } from '@mui/material'
+import { Box, Card, Chip, Typography } from '@mui/material'
 import {
   DataGrid,
   type GridColDef,
-  type GridInitialState,
   type GridRowSelectionModel,
   useGridApiRef,
 } from '@mui/x-data-grid'
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
+import { frFR } from '@mui/x-data-grid/locales'
+import type { useAdminGamesPreferences } from '../../hooks/useAdminGamesPreferences'
+import { statusColorByValue, statusLabelByValue } from '../../services/gameStatus'
 import type { Game } from '../../services/gamesService'
 import { AdminGamesTableToolbar } from './AdminGamesTableToolbar'
 import { EditableGameScore } from './EditableGameScore'
@@ -25,15 +27,15 @@ type AdminGameRow = {
   position: number | null
   referee: string
   score: string
-  status: string
+  status: Game['status']
   team1: string
   team2: string
-  teams: string
   time?: Date
-  timeLabel: string
 }
 
 type AdminGamesTableProps = {
+  columnsContainer?: HTMLDivElement | null
+  grid: ReturnType<typeof useAdminGamesPreferences>['grid']
   games: Game[]
   onBulkEdit: () => void
   onBulkDelete: () => Promise<void>
@@ -54,43 +56,6 @@ const formatScore = (value: number | null) => (value === null ? '-' : value)
 const formatGameScore = (team1Score: number | null, team2Score: number | null) =>
   `${formatScore(team1Score)} - ${formatScore(team2Score)}`
 
-const adminGamesGridStateKey = 'admin-games-grid-state-v1'
-
-const defaultGridState: GridInitialState = {
-  columns: {
-    columnVisibilityModel: {
-      court: false,
-      id: false,
-      position: false,
-      referee: false,
-      status: false,
-      teams: false,
-    },
-  },
-  filter: {
-    filterModel: {
-      items: [],
-      quickFilterExcludeHiddenColumns: false,
-    },
-  },
-  pagination: {
-    paginationModel: { pageSize: 25 },
-  },
-  sorting: {
-    sortModel: [{ field: 'position', sort: 'asc' }],
-  },
-}
-
-const loadGridState = (): GridInitialState => {
-  try {
-    const storedState = localStorage.getItem(adminGamesGridStateKey)
-    return storedState ? JSON.parse(storedState) : defaultGridState
-  } catch {
-    localStorage.removeItem(adminGamesGridStateKey)
-    return defaultGridState
-  }
-}
-
 const toAdminGameRow = (game: Game): AdminGameRow => {
   const teams = Array.from(game.contestants)
   const team1 = teams[0]
@@ -104,20 +69,23 @@ const toAdminGameRow = (game: Game): AdminGameRow => {
     game,
     id: game.id,
     phase: game.phase.name,
-    gamePath: game.phasePath?.map((phase) => phase.name).join(' › ') ?? '',
+    gamePath: game.phasePath
+      ?.filter(phase => phase.id !== game.phase.id)
+      .map(phase => phase.name)
+      .join(' › ') ?? '',
     position: game.position ?? null,
     referee: formatOptionalValue(game.referee?.name),
     score: hasScore ? formatGameScore(team1Score, team2Score) : '∅',
     status: game.status,
     team1: formatOptionalValue(team1?.name),
     team2: formatOptionalValue(team2?.name),
-    teams: teams.map((team) => team.name).join(' / '),
     time: game.time ?? undefined,
-    timeLabel: game.time ? dateFormatter.format(game.time) : unsetTimeLabel,
   }
 }
 
 export const AdminGamesTable = ({
+  columnsContainer,
+  grid,
   games,
   onBulkDelete,
   onBulkEdit,
@@ -127,8 +95,7 @@ export const AdminGamesTable = ({
   selectedGameIds,
 }: AdminGamesTableProps) => {
   const apiRef = useGridApiRef()
-  const initialGridState = useMemo(() => loadGridState(), [])
-  const persistedGridState = useRef(JSON.stringify(initialGridState))
+  const { onDimensionsChange, ...gridProps } = grid
   const rows = useMemo(() => games.map(toAdminGameRow), [games])
   const rowSelectionModel = useMemo<GridRowSelectionModel>(
     () => ({ ids: selectedGameIds, type: 'include' }),
@@ -137,10 +104,12 @@ export const AdminGamesTable = ({
   const columns = useMemo<GridColDef<AdminGameRow>[]>(
     () => [
       {
-        field: 'timeLabel',
+        field: 'time',
+        type: 'dateTime',
+        valueFormatter: (value: Date | undefined) => value ? dateFormatter.format(value) : unsetTimeLabel,
         flex: 1,
         headerName: 'Heure',
-        minWidth: 170,
+        minWidth: 138,
       },
       {
         field: 'position',
@@ -151,33 +120,27 @@ export const AdminGamesTable = ({
         field: 'phase',
         flex: 1,
         headerName: 'Phase',
-        minWidth: 150,
-        type: 'singleSelect',
-        valueOptions: [...new Set(rows.map((row) => row.phase))],
+        minWidth: 160,
+        renderCell: ({ row }) => (
+          <Box sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+            <Typography variant="body2" fontWeight={700}>{row.phase}</Typography>
+            {row.gamePath && (
+              <Typography variant="caption" color="text.secondary">{row.gamePath}</Typography>
+            )}
+          </Box>
+        ),
       },
       {
-        field: 'gamePath',
-        flex: 1.5,
-        headerName: 'GamePath',
-        minWidth: 220,
-        type: 'singleSelect',
-        valueOptions: [...new Set(rows.map((row) => row.gamePath))].filter(Boolean),
-        renderCell: (params) =>
-          params.row.game.phasePath?.length ? (
-            <Breadcrumbs aria-label={`Chemin du match : ${params.row.gamePath}`} separator="›">
-              {params.row.game.phasePath.map((phase) => (
-                <Typography color="text.primary" key={phase.id} variant="body2">
-                  {phase.name}
-                </Typography>
-              ))}
-            </Breadcrumbs>
-          ) : null,
+        field: 'court',
+        headerName: 'Terrain',
+        minWidth: 110,
+        flex: 0.8,
       },
       {
         field: 'team1',
         flex: 1,
-        headerName: 'Equipe 1',
-        minWidth: 170,
+        headerName: 'Équipe 1',
+        minWidth: 138,
       },
       {
         align: 'center',
@@ -196,30 +159,18 @@ export const AdminGamesTable = ({
       {
         field: 'team2',
         flex: 1,
-        headerName: 'Equipe 2',
-        minWidth: 170,
-      },
-      {
-        field: 'court',
-        flex: 0.8,
-        headerName: 'Terrain',
-        minWidth: 130,
-        type: 'singleSelect',
-        valueOptions: [...new Set(rows.map((row) => row.court))],
+        headerName: 'Équipe 2',
+        minWidth: 138,
       },
       {
         field: 'status',
         flex: 0.8,
         headerName: 'Statut',
-        minWidth: 140,
-        type: 'singleSelect',
-        valueOptions: [...new Set(rows.map((row) => row.status))],
-      },
-      {
-        field: 'teams',
-        flex: 1.2,
-        headerName: 'Equipes',
-        minWidth: 220,
+        minWidth: 112,
+        renderCell: ({ row }) => (
+          <Chip size="small" variant="outlined" color={statusColorByValue[row.status]}
+            label={statusLabelByValue[row.status]} />
+        ),
       },
       {
         field: 'referee',
@@ -228,81 +179,67 @@ export const AdminGamesTable = ({
         minWidth: 150,
       },
     ],
-    [onScoreSave, rows],
+    [onScoreSave],
   )
 
   return (
-    <Card variant="outlined">
-      <CardContent sx={{ p: 0 }}>
-        <DataGrid
-          apiRef={apiRef}
-          autoHeight
-          checkboxSelection
-          columns={columns}
-          disableRowSelectionExcludeModel
-          disableVirtualization={import.meta.env.MODE === 'test'}
-          disableRowSelectionOnClick
-          getRowHeight={() => 'auto'}
-          initialState={initialGridState}
-          localeText={{
-            checkboxSelectionHeaderName: 'Selectionner les matchs',
-            checkboxSelectionSelectAllRows: 'Selectionner tous les matchs',
-            checkboxSelectionSelectRow: 'Selectionner le match',
-            checkboxSelectionUnselectAllRows: 'Deselectionner tous les matchs',
-            checkboxSelectionUnselectRow: 'Deselectionner le match',
-            noRowsLabel: 'Aucun match disponible.',
-          }}
-          onRowClick={(params) => onGameClick(params.row.game)}
-          onRowSelectionModelChange={(selectionModel) =>
-            onSelectionChange(new Set(Array.from(selectionModel.ids, String)))
-          }
-          onStateChange={() => {
-            const exportedState = apiRef.current?.exportState()
-            if (!exportedState) {
-              return
-            }
-
-            const state: GridInitialState = {
-              columns: exportedState.columns,
-              density: exportedState.density,
-              filter: exportedState.filter,
-              pagination: exportedState.pagination,
-              sorting: exportedState.sorting,
-            }
-            const serializedState = JSON.stringify(state)
-            if (serializedState !== persistedGridState.current) {
-              persistedGridState.current = serializedState
-              localStorage.setItem(adminGamesGridStateKey, serializedState)
-            }
-          }}
-          pageSizeOptions={[10, 25, 50]}
-          rowSelectionModel={rowSelectionModel}
-          rows={rows}
-          showToolbar
-          slots={{ toolbar: AdminGamesTableToolbar }}
-          slotProps={{
-            toolbar: {
-              csvOptions: { disableToolbarButton: true },
-              onBulkDelete,
-              onBulkEdit,
-              printOptions: { disableToolbarButton: true },
-              quickFilterProps: { debounceMs: 0 },
-              selectedGameCount: selectedGameIds.size,
-            },
-          }}
-          sx={{
-            border: 0,
-            '& .MuiDataGrid-cell': {
-              alignItems: 'center',
-              display: 'flex',
-              py: 1,
-            },
-            '& .MuiDataGrid-row': {
-              cursor: 'pointer',
-            },
-          }}
-        />
-      </CardContent>
+    <Card variant="outlined" sx={{ borderRadius: 3 }}>
+      <DataGrid
+        apiRef={apiRef}
+        autoHeight
+        checkboxSelection
+        disableColumnFilter
+        columns={columns}
+        disableRowSelectionExcludeModel
+        disableVirtualization={import.meta.env.MODE === 'test'}
+        disableRowSelectionOnClick
+        getRowHeight={() => 'auto'}
+        {...gridProps}
+        onColumnWidthChange={() => onDimensionsChange(apiRef.current?.exportState().columns?.dimensions)}
+        localeText={{
+          ...frFR.components.MuiDataGrid.defaultProps.localeText,
+          checkboxSelectionHeaderName: 'Selectionner les matchs',
+          checkboxSelectionSelectAllRows: 'Selectionner tous les matchs',
+          checkboxSelectionSelectRow: 'Selectionner le match',
+          checkboxSelectionUnselectAllRows: 'Deselectionner tous les matchs',
+          checkboxSelectionUnselectRow: 'Deselectionner le match',
+          noRowsLabel: 'Aucun match disponible.',
+        }}
+        onRowClick={(params) => onGameClick(params.row.game)}
+        onRowSelectionModelChange={(selectionModel) =>
+          onSelectionChange(new Set(Array.from(selectionModel.ids, String)))
+        }
+        pageSizeOptions={[10, 25, 50]}
+        rowSelectionModel={rowSelectionModel}
+        rows={rows}
+        showToolbar
+        slots={{ toolbar: AdminGamesTableToolbar }}
+        slotProps={{
+          toolbar: {
+            columnsContainer,
+            onBulkDelete,
+            onBulkEdit,
+            onClearSelection: () => onSelectionChange(new Set()),
+            selectedGameCount: selectedGameIds.size,
+          },
+        }}
+        sx={{
+          border: 0,
+          '& [role="toolbar"]': {
+            gap: 1,
+            px: 2,
+            bgcolor: 'action.hover',
+          },
+          '& .MuiDataGrid-cell': {
+            alignItems: 'center',
+            display: 'flex',
+            py: 1,
+          },
+          '& .MuiDataGrid-row': {
+            cursor: 'pointer',
+          },
+        }}
+      />
     </Card>
   )
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Box, FormControl, InputLabel, MenuItem, Select } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material/Select'
 import { usePhaseTree, type PhaseNode } from '../../hooks/usePhaseTree'
@@ -40,6 +40,7 @@ const findPhasePath = (nodes: PhaseNode[], phaseId: string): Phase[] => {
 
 type PhaseSelectProps = {
   allowEmpty?: boolean
+  emptyLabel?: string
   disabled?: boolean
   isPhaseDisabled?: (phase: Phase) => boolean
   label?: string
@@ -52,6 +53,7 @@ type PhaseSelectProps = {
 
 export const PhaseSelect = ({
   allowEmpty = false,
+  emptyLabel,
   disabled = false,
   showPath = false,
   condensed = false,
@@ -62,13 +64,13 @@ export const PhaseSelect = ({
   value,
 }: PhaseSelectProps) => {
   const { phaseTree } = usePhaseTree()
-  const labelId = `phase-select-${label.toLowerCase().replace(/\s+/g, '-')}-label`
+  const labelId = useId()
   const handleChange = (event: SelectChangeEvent) => {
     onChange(findPhasePath(phaseTree, event.target.value).at(-1))
   }
   const renderValue = (phaseId: string) => {
     if (!phaseId && allowEmpty) {
-      return ''
+      return emptyLabel ?? ''
     }
 
     const path = findPhasePath(phaseTree, phaseId)
@@ -97,7 +99,7 @@ export const PhaseSelect = ({
         renderValue={renderValue}
         value={value}
       >
-        {allowEmpty ? <MenuItem value="">-- Aucune --</MenuItem> : null}
+        {allowEmpty ? <MenuItem value="">{emptyLabel ?? '-- Aucune --'}</MenuItem> : null}
         {renderPhaseMenuItems(phaseTree, isPhaseDisabled)}
       </Select>
     </FormControl>

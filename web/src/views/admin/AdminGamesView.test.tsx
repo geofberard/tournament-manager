@@ -72,6 +72,7 @@ const game = {
 describe('AdminGamesView', () => {
   afterEach(() => {
     cleanup()
+    localStorage.clear()
     vi.clearAllMocks()
   })
 
@@ -98,6 +99,47 @@ describe('AdminGamesView', () => {
     upsertGameScoreMock.mockResolvedValue(game.score)
   })
 
+  it('remembers columns hidden and shown from the column menu', async () => {
+    useGamesMock.mockReturnValue({ games: [game], isLoading: false, errorMessage: null })
+    const table = render(<AdminGamesView />)
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Colonnes' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Terrain' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Arbitre' }))
+    table.unmount()
+
+    render(<AdminGamesView />)
+    expect(screen.queryByRole('columnheader', { name: /Terrain/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Arbitre/ })).toBeInTheDocument()
+  })
+
+  it('filters a whole phase branch and drops hidden selections, including after reset', async () => {
+    const child = { ...game.phase, id: 'child', name: 'Poule A', parentId: game.phase.id }
+    const sibling = { ...game.phase, id: 'other', name: 'Poule A' }
+    usePhasesMock.mockReturnValue({
+      errorMessage: null, isLoading: false, phases: [game.phase, child, sibling],
+    })
+    useGamesMock.mockReturnValue({
+      errorMessage: null, isLoading: false,
+      games: [
+        game,
+        { ...game, id: 'child-game', phase: child, phasePath: [game.phase, child] },
+        { ...game, id: 'other-game', phase: sibling, phasePath: [sibling] },
+      ],
+    })
+    render(<AdminGamesView />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Selectionner tous les matchs' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Phase' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Brassage' }))
+    expect(screen.getByText('2 matchs sur 3')).toBeInTheDocument()
+    await screen.findByText('2 matchs sélectionnés')
+    fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }))
+    expect(screen.getByText('3 matchs sur 3')).toBeInTheDocument()
+    expect(screen.getByText('2 matchs sélectionnés')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Effacer la sélection' }))
+    expect(screen.queryByText('2 matchs sélectionnés')).not.toBeInTheDocument()
+  })
+
   it('should render the games table', () => {
     // GIVEN
     useGamesMock.mockReturnValue({
@@ -119,9 +161,9 @@ describe('AdminGamesView', () => {
     expect(screen.getByRole('columnheader', { name: /Phase/ })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: /Groupe/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: /Sous-groupe/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: /Equipe 1/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Équipe 1/ })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /Score/ })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: /Equipe 2/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Équipe 2/ })).toBeInTheDocument()
     expect(screen.getByText('Brassage')).toBeInTheDocument()
     expect(screen.queryByText('Poule A')).not.toBeInTheDocument()
     expect(screen.getByText('Tigres')).toBeInTheDocument()
@@ -274,7 +316,7 @@ describe('AdminGamesView', () => {
 
     // WHEN
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter des matchs' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Creer un match' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Créer un match' }))
 
     // THEN
     expect(screen.getByRole('heading', { name: 'Nouveau match' })).toBeInTheDocument()
@@ -294,7 +336,7 @@ describe('AdminGamesView', () => {
       </ThemeProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter des matchs' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: "Creer les matchs d'une poule" }))
+    fireEvent.click(screen.getByRole('menuitem', { name: "Créer les matchs d'une poule" }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Terrain' }), {
       target: { value: 'Terrain 1' },
     })
@@ -336,7 +378,7 @@ describe('AdminGamesView', () => {
     )
 
     // WHEN
-    fireEvent.click(screen.getByRole('row', { name: /Brassage Tigres 21 - 18 Lynx/ }))
+    fireEvent.click(screen.getByRole('row', { name: /Brassage Terrain 1 Tigres 21 - 18 Lynx/ }))
 
     // THEN
     expect(screen.getByRole('heading', { name: 'Modifier le match' })).toBeInTheDocument()
@@ -358,7 +400,7 @@ describe('AdminGamesView', () => {
         <AdminGamesView />
       </ThemeProvider>,
     )
-    fireEvent.click(screen.getByRole('row', { name: /Brassage Tigres 21 - 18 Lynx/ }))
+    fireEvent.click(screen.getByRole('row', { name: /Brassage Terrain 1 Tigres 21 - 18 Lynx/ }))
 
     // WHEN
     fireEvent.change(screen.getByDisplayValue(/2026-05-03T/), {
@@ -398,7 +440,7 @@ describe('AdminGamesView', () => {
         <AdminGamesView />
       </ThemeProvider>,
     )
-    fireEvent.click(screen.getByRole('row', { name: /Brassage Tigres 21 - 18 Lynx/ }))
+    fireEvent.click(screen.getByRole('row', { name: /Brassage Terrain 1 Tigres 21 - 18 Lynx/ }))
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Score Equipe 1' }), {
       target: { value: '' },
     })
@@ -440,7 +482,7 @@ describe('AdminGamesView', () => {
     expect(deleteGameMock).toHaveBeenCalledWith('game-1')
     expect(deleteGameMock).toHaveBeenCalledWith('game-2')
     await waitFor(() => {
-      expect(screen.queryByText('2 matchs selectionnes')).not.toBeInTheDocument()
+      expect(screen.queryByText('2 matchs sélectionnés')).not.toBeInTheDocument()
     })
   })
 
@@ -467,7 +509,7 @@ describe('AdminGamesView', () => {
     fireEvent.click(gameCheckboxes[1])
 
     // WHEN
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier les matchs selectionnes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier les matchs sélectionnés' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Modifier le terrain' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Terrain' }), {
       target: { value: 'Central' },
@@ -482,7 +524,7 @@ describe('AdminGamesView', () => {
       ),
     )
     expect(screen.queryByRole('heading', { name: 'Modifier 2 matchs' })).not.toBeInTheDocument()
-    expect(screen.queryByText('2 matchs selectionnes')).not.toBeInTheDocument()
+    expect(screen.queryByText('2 matchs sélectionnés')).not.toBeInTheDocument()
   })
 
   it('should keep failed deletions selected and display an error', async () => {
@@ -506,6 +548,6 @@ describe('AdminGamesView', () => {
 
     // THEN
     expect(await screen.findByText('Impossible de supprimer pour le moment.')).toBeInTheDocument()
-    expect(screen.getByText('1 match selectionne')).toBeInTheDocument()
+    expect(screen.getByText('1 match sélectionné')).toBeInTheDocument()
   })
 })

@@ -1,9 +1,12 @@
 import {
   Alert,
+  Button,
+  ListItemIcon,
+  Menu,
+  MenuItem,
   CircularProgress,
   Drawer,
   Stack,
-  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material'
@@ -12,7 +15,9 @@ import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd'
 import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball'
 import { useCallback, useState } from 'react'
 import { useSWRConfig } from 'swr'
-import { AdminCreateSpeedDial } from '../../components/admin/AdminCreateSpeedDial'
+import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
+import { AdminGamesFilters } from '../../components/admin/AdminGamesFilters'
+import { useAdminGamesPreferences } from '../../hooks/useAdminGamesPreferences'
 import { AdminGamesTable } from '../../components/admin/AdminGamesTable'
 import { BulkUpdateGamesForm } from '../../components/admin/BulkUpdateGamesForm'
 import { CreatePoolGamesForm } from '../../components/admin/CreatePoolGamesForm'
@@ -70,6 +75,9 @@ const toGamePayload = (game: Game): GamePayload => ({
 
 export const AdminGamesView = () => {
   const { games, isLoading, errorMessage } = useGames()
+  const { filters, filteredGames, setFilters, grid } = useAdminGamesPreferences(games)
+  const [columnsContainer, setColumnsContainer] = useState<HTMLDivElement | null>(null)
+  const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null)
   const { phases } = usePhaseTree()
   const { teams } = useTeams()
   const { mutate } = useSWRConfig()
@@ -108,6 +116,7 @@ export const AdminGamesView = () => {
   }
 
   const openCreateDrawer = (mode: 'bulk-create' | 'create') => {
+    setAddAnchor(null)
     setSelectedGame(null)
     setDrawerMode(mode)
   }
@@ -223,10 +232,43 @@ export const AdminGamesView = () => {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" gap={1.5}>
-        <SportsVolleyballIcon fontSize="large" />
-        <Typography variant="h1">Matchs</Typography>
-      </Stack>
+      <AdminPageTitle
+        title="Matchs"
+        icon={<SportsVolleyballIcon />}
+        count={isLoading || errorMessage ? undefined : games.length}
+        actions={
+          <Button
+            aria-label="Ajouter des matchs"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(addAnchor)}
+            disableElevation
+            disabled={phases.length === 0 || teams.length < 2}
+            variant="contained"
+            startIcon={<AddIcon color="secondary" />}
+            onClick={(event) => setAddAnchor(event.currentTarget)}
+            sx={{ borderRadius: 999, textTransform: 'none', fontWeight: 700, px: { xs: 1.5, sm: 2.25 }, minHeight: 42 }}
+          >
+            Ajouter
+          </Button>
+        }
+      />
+      <Menu
+        anchorEl={addAnchor}
+        open={Boolean(addAnchor)}
+        onClose={() => setAddAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { sx: { mt: 1, borderRadius: 3 } } }}
+      >
+        <MenuItem onClick={() => openCreateDrawer('create')}>
+          <ListItemIcon><AddIcon fontSize="small" /></ListItemIcon>
+          Créer un match
+        </MenuItem>
+        <MenuItem onClick={() => openCreateDrawer('bulk-create')}>
+          <ListItemIcon><PlaylistAddIcon fontSize="small" /></ListItemIcon>
+          Créer les matchs d'une poule
+        </MenuItem>
+      </Menu>
 
       {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
 
@@ -235,33 +277,30 @@ export const AdminGamesView = () => {
           <CircularProgress />
         </Stack>
       ) : (
-        <AdminGamesTable
-          games={games}
-          onBulkDelete={deleteSelectedGames}
-          onBulkEdit={openBulkUpdateDrawer}
-          onGameClick={openUpdateDrawer}
-          onScoreSave={saveGameScore}
-          onSelectionChange={setSelectedGameIds}
-          selectedGameIds={selectedGameIds}
-        />
+        <>
+          <AdminGamesFilters
+            columnsContainerRef={setColumnsContainer}
+            games={games}
+            phases={phases}
+            teams={teams}
+            isMobile={isMobile}
+            filters={filters}
+            onChange={setFilters}
+            count={filteredGames.length}
+          />
+          <AdminGamesTable
+            columnsContainer={columnsContainer}
+            games={filteredGames}
+            grid={grid}
+            onBulkDelete={deleteSelectedGames}
+            onBulkEdit={openBulkUpdateDrawer}
+            onGameClick={openUpdateDrawer}
+            onScoreSave={saveGameScore}
+            onSelectionChange={setSelectedGameIds}
+            selectedGameIds={selectedGameIds}
+          />
+        </>
       )}
-
-      <AdminCreateSpeedDial
-        actions={[
-          {
-            icon: <AddIcon />,
-            label: 'Creer un match',
-            onClick: () => openCreateDrawer('create'),
-          },
-          {
-            icon: <PlaylistAddIcon />,
-            label: "Creer les matchs d'une poule",
-            onClick: () => openCreateDrawer('bulk-create'),
-          },
-        ]}
-        disabled={phases.length === 0 || teams.length < 2}
-        label="Ajouter des matchs"
-      />
 
       <Drawer
         anchor={isMobile ? 'bottom' : 'right'}
