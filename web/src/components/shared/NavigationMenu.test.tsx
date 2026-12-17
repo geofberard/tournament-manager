@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NavigationMenu } from './NavigationMenu'
@@ -31,7 +31,7 @@ describe('NavigationMenu', () => {
     expect(screen.getByText('Espace équipe')).toBeInTheDocument()
     expect(screen.getByText('Tigres')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: "Changer d'équipe" })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Resultats' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resultats', current: 'page' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Matchs' })).toBeInTheDocument()
   })
 
@@ -59,7 +59,9 @@ describe('NavigationMenu', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Ouvrir le menu' })[0])
 
     // WHEN
-    fireEvent.click(screen.getAllByText('Matchs')[0])
+    const drawer = within(screen.getByRole('dialog'))
+    expect(drawer.getByRole('button', { name: 'Resultats', current: 'page' })).toBeInTheDocument()
+    fireEvent.click(drawer.getByRole('button', { name: 'Matchs' }))
 
     // THEN
     expect(onNavigate).toHaveBeenCalledWith('/games')

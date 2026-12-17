@@ -301,7 +301,7 @@ describe('Router', () => {
 
     // THEN
     expect(screen.getByRole('heading', { name: 'Matchs' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Se deconnecter' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument()
 
     await waitFor(() => {
       expect(window.location.pathname).toBe(ADMIN_GAMES_PATH)
@@ -475,7 +475,7 @@ describe('Router', () => {
     renderRouter()
 
     // WHEN
-    fireEvent.click(screen.getByRole('button', { name: 'Se deconnecter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
 
     // THEN
     expect(logout).toHaveBeenCalledOnce()

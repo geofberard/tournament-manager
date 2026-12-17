@@ -61,14 +61,14 @@ describe('routes', () => {
     const routes = teamRoutes
 
     // THEN
-    expect(routes).toEqual(expectedRoutes)
+    expect(routes).toMatchObject(expectedRoutes)
   })
 
   it('should register the admin navigation entries', () => {
     // GIVEN
     const expectedRoutes = [
       { label: 'Phases', path: '/admin/phases' },
-      { label: 'Equipes', path: '/admin/teams' },
+      { label: 'Équipes', path: '/admin/teams' },
       { label: 'Matchs', path: '/admin/games' },
       { label: 'Terrains', path: '/admin/courts' },
       { label: 'Classement', path: '/admin/results' },
@@ -78,6 +78,6 @@ describe('routes', () => {
     const routes = adminRoutes
 
     // THEN
-    expect(routes).toEqual(expectedRoutes)
+    expect(routes).toMatchObject(expectedRoutes)
   })
 })

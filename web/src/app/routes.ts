@@ -1,3 +1,12 @@
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
+import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined'
+import MapOutlinedIcon from '@mui/icons-material/MapOutlined'
+import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball'
+import StadiumOutlinedIcon from '@mui/icons-material/StadiumOutlined'
+import type { SvgIconComponent } from '@mui/icons-material'
+
 export const PUBLIC_HOME_PATH = '/public'
 export const PUBLIC_GAMES_PATH = '/public/matchs'
 export const PUBLIC_RANKINGS_PATH = '/public/classements'
@@ -24,6 +33,7 @@ export const ADMIN_COURTS_PATH = '/admin/courts'
 export const ADMIN_RESULTS_PATH = '/admin/results'
 
 export type AppRoute = {
+  icon?: SvgIconComponent
   label: string
   path: string
 }
@@ -32,18 +42,22 @@ export const teamRoutes: AppRoute[] = [
   {
     label: 'Matchs',
     path: TEAM_GAMES_PATH,
+    icon: SportsVolleyballIcon,
   },
   {
     label: 'Résultats',
     path: TEAM_RESULTS_PATH,
+    icon: EmojiEventsIcon,
   },
   {
     label: 'Plan',
     path: TEAM_TERRAINS_PATH,
+    icon: MapOutlinedIcon,
   },
   {
     label: 'Buvette',
     path: TEAM_BUVETTE_PATH,
+    icon: LocalCafeOutlinedIcon,
   },
 ]
 
@@ -51,21 +65,26 @@ export const adminRoutes: AppRoute[] = [
   {
     label: 'Phases',
     path: ADMIN_PHASES_PATH,
+    icon: AccountTreeOutlinedIcon,
   },
   {
-    label: 'Equipes',
+    label: 'Équipes',
     path: ADMIN_TEAMS_PATH,
+    icon: GroupsOutlinedIcon,
   },
   {
     label: 'Matchs',
     path: ADMIN_GAMES_PATH,
+    icon: SportsVolleyballIcon,
   },
   {
     label: 'Terrains',
     path: ADMIN_COURTS_PATH,
+    icon: StadiumOutlinedIcon,
   },
   {
     label: 'Classement',
     path: ADMIN_RESULTS_PATH,
+    icon: EmojiEventsIcon,
   },
 ]

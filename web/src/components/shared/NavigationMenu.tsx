@@ -1,16 +1,6 @@
 import { useState } from 'react'
-import {
-  Box,
-  Button,
-  ButtonBase,
-  Divider,
-  Drawer,
-  List,
-  ListItemButton,
-  ListItemText,
-  Stack,
-  Typography,
-} from '@mui/material'
+import MenuIcon from '@mui/icons-material/Menu'
+import { alpha, Box, Button, Drawer, IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import type { AppRoute } from '../../app/routes'
 
 type NavigationMenuProps = {
@@ -26,38 +16,6 @@ type NavigationMenuProps = {
   title: string
 }
 
-const BurgerButton = ({ onClick }: { onClick: () => void }) => {
-  return (
-    <ButtonBase
-      aria-label="Ouvrir le menu"
-      onClick={onClick}
-      sx={{
-        display: { xs: 'inline-flex', md: 'none' },
-        flexDirection: 'column',
-        justifyContent: 'center',
-        gap: 0.5,
-        width: 44,
-        height: 44,
-        borderRadius: 2,
-        border: '1px solid',
-        borderColor: 'rgba(255,255,255,0.2)',
-      }}
-    >
-      {[0, 1, 2].map((line) => (
-        <Box
-          key={line}
-          sx={{
-            width: 18,
-            height: 2,
-            borderRadius: 999,
-            backgroundColor: 'currentColor',
-          }}
-        />
-      ))}
-    </ButtonBase>
-  )
-}
-
 export const NavigationMenu = ({
   actionIcon,
   actionLabel,
@@ -71,13 +29,55 @@ export const NavigationMenu = ({
   title,
 }: NavigationMenuProps) => {
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false)
-
   const closeMobileMenu = () => setMobileMenuOpen(false)
 
-  const handleNavigate = (path: string) => {
-    onNavigate(path)
-    closeMobileMenu()
-  }
+  const identity = (
+    <Stack direction="row" gap={1} alignItems="center" minWidth={0}>
+      {logoSrc && (
+        <Box component="img" src={logoSrc} alt={logoAlt ?? ''} sx={{ width: { xs: 40, md: 50 } }} />
+      )}
+      <Box minWidth={0}>
+        <Typography noWrap sx={{ fontSize: { xs: 16, md: 18 }, fontWeight: 800, letterSpacing: '-0.03em' }}>
+          {title}
+        </Typography>
+        {subtitle && (
+          <Typography noWrap title={subtitle} sx={{ color: 'secondary.main', fontSize: 13, fontWeight: 600 }}>
+            {subtitle}
+          </Typography>
+        )}
+      </Box>
+    </Stack>
+  )
+
+  const navigation = pages.map(({ path, label, icon: Icon }) => {
+    const active = path === currentPath
+
+    return (
+      <Button
+        key={path}
+        aria-current={active ? 'page' : undefined}
+        startIcon={Icon && <Icon />}
+        onClick={() => {
+          onNavigate(path)
+          closeMobileMenu()
+        }}
+        sx={(theme) => ({
+          justifyContent: 'flex-start',
+          borderRadius: 3,
+          minHeight: { xs: 46, md: 40 },
+          px: { xs: 2, md: 1.25, lg: 1.75 },
+          fontWeight: 700,
+          textTransform: 'none',
+          color: active ? 'secondary.contrastText' : alpha(theme.palette.common.white, 0.8),
+          bgcolor: active ? 'secondary.main' : 'transparent',
+          '&:hover': { bgcolor: active ? 'secondary.light' : alpha(theme.palette.common.white, 0.12) },
+          '&.Mui-focusVisible': { outline: '2px solid white', outlineOffset: 2 },
+        })}
+      >
+        {label}
+      </Button>
+    )
+  })
 
   return (
     <>
@@ -85,112 +85,70 @@ export const NavigationMenu = ({
         direction="row"
         alignItems="center"
         justifyContent="space-between"
-        spacing={2}
+        gap={{ xs: 1, md: 2 }}
         sx={{ px: { xs: 2, md: 3 }, py: 1.5 }}
       >
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <BurgerButton onClick={() => setMobileMenuOpen(true)} />
-          {logoSrc ? (
-            <Box
-              component="img"
-              src={logoSrc}
-              alt={logoAlt ?? ''}
-              sx={{ width: { xs: 44, md: 56 }, display: 'block' }}
-            />
-          ) : null}
-          <Box>
-            <Typography variant="h3">{title}</Typography>
-            {subtitle ? (
-              <Typography variant="body2" sx={{ opacity: 0.85 }}>
-                {subtitle}
-              </Typography>
-            ) : null}
-          </Box>
-        </Stack>
-
+        <IconButton
+          aria-label="Ouvrir le menu"
+          aria-expanded={isMobileMenuOpen}
+          onClick={() => setMobileMenuOpen(true)}
+          color="inherit"
+          sx={{ display: { md: 'none' }, width: 44, height: 44 }}
+        >
+          <MenuIcon />
+        </IconButton>
+        {identity}
         <Stack
+          component="nav"
+          aria-label={title}
           direction="row"
-          spacing={1}
-          alignItems="center"
-          sx={{ display: { xs: 'none', md: 'flex' } }}
+          gap={0.5}
+          sx={{ display: { xs: 'none', md: 'flex' }, flexShrink: 0 }}
         >
-          {pages.map((page) => {
-            const isActive = page.path === currentPath
-
-            return (
-              <Button
-                key={page.path}
-                color="inherit"
-                variant="outlined"
-                onClick={() => onNavigate(page.path)}
-                sx={{
-                  borderColor: isActive ? 'secondary.main' : 'transparent',
-                  color: 'inherit',
-                  '&:hover': {
-                    borderColor: isActive ? 'secondary.main' : 'transparent',
-                  },
-                }}
-              >
-                {page.label}
-              </Button>
-            )
-          })}
+          {navigation}
         </Stack>
-
-        <Button
-          aria-label={actionLabel}
-          variant="outlined"
-          color="secondary"
-          onClick={onActionClick}
-          sx={{
-            minWidth: actionIcon ? { xs: 44, md: 64 } : undefined,
-            px: actionIcon ? { xs: 1.25, md: 2 } : undefined,
-            gap: actionIcon ? 1 : undefined,
-          }}
-        >
-          {actionIcon ? <Box component="span" sx={{ display: 'inline-flex' }}>{actionIcon}</Box> : null}
-          <Box component="span" sx={{ display: actionIcon ? { xs: 'none', md: 'inline' } : 'inline' }}>
+        {actionIcon ? (
+          <Tooltip title={actionLabel} arrow>
+            <IconButton
+              aria-label={actionLabel}
+              onClick={onActionClick}
+              sx={{
+                width: 44,
+                height: 44,
+                flexShrink: 0,
+                color: 'rgba(255,255,255,0.8)',
+                '& .MuiSvgIcon-root': { fontSize: 20 },
+                '&:hover, &.Mui-focusVisible': { bgcolor: 'rgba(255,255,255,0.12)', color: 'white' },
+              }}
+            >
+              {actionIcon}
+            </IconButton>
+          </Tooltip>
+        ) : (
+          <Button color="inherit" onClick={onActionClick} sx={{ textTransform: 'none' }}>
             {actionLabel}
-          </Box>
-        </Button>
+          </Button>
+        )}
       </Stack>
 
       <Drawer anchor="left" open={isMobileMenuOpen} onClose={closeMobileMenu}>
-        <Box sx={{ width: 280, height: '100%', display: 'flex', flexDirection: 'column' }}>
-          <Box sx={{ px: 2, py: 2.5, backgroundColor: 'primary.dark', color: 'primary.contrastText' }}>
-            <Typography variant="h3">Navigation</Typography>
-            {subtitle ? (
-              <Typography variant="body2" sx={{ opacity: 0.85, mt: 0.5 }}>
-                {subtitle}
-              </Typography>
-            ) : null}
-          </Box>
-
-          <List sx={{ py: 1 }}>
-            {pages.map((page) => (
-              <ListItemButton
-                key={page.path}
-                selected={page.path === currentPath}
-                onClick={() => handleNavigate(page.path)}
-              >
-                <ListItemText primary={page.label} />
-              </ListItemButton>
-            ))}
-          </List>
-
-          <Box sx={{ mt: 'auto', p: 2 }}>
-            <Divider sx={{ mb: 2 }} />
-            <Button
-              fullWidth
-              variant="outlined"
-              color="secondary"
-              onClick={onActionClick}
-              startIcon={actionIcon}
-            >
-              {actionLabel}
-            </Button>
-          </Box>
-        </Box>
+        <Stack sx={{ width: 280, minHeight: '100%', p: 2, gap: 3, bgcolor: 'primary.dark', color: 'primary.contrastText' }}>
+          {identity}
+          <Stack component="nav" aria-label={title} gap={0.75}>
+            {navigation}
+          </Stack>
+          <Button
+            color="inherit"
+            onClick={() => {
+              closeMobileMenu()
+              onActionClick()
+            }}
+            startIcon={actionIcon}
+            sx={{ mt: 'auto', textTransform: 'none', minHeight: 44 }}
+          >
+            {actionLabel}
+          </Button>
+        </Stack>
       </Drawer>
     </>
   )

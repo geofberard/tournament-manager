@@ -1,4 +1,5 @@
 import { CircularProgress, Stack } from '@mui/material'
+import LogoutIcon from '@mui/icons-material/Logout'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import scufLogo from '../assets/scuf-logo.svg'
@@ -78,11 +79,12 @@ const AdminProtectedLayout = ({ onLogout, username }: AdminProtectedLayoutProps)
   return (
     <AppShell
       title="Zone admin"
-      subtitle={username ? `Connecte en tant que ${username}` : undefined}
+      subtitle={username ?? undefined}
+      actionIcon={<LogoutIcon />}
       pages={adminRoutes}
       currentPath={location.pathname}
       onNavigate={handleNavigate}
-      actionLabel="Se deconnecter"
+      actionLabel="Se déconnecter"
       onActionClick={() => {
         void onLogout()
       }}

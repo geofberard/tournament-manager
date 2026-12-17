@@ -41,7 +41,7 @@ export const AppShell = ({
           zIndex: 1100,
           backgroundColor: 'primary.dark',
           color: 'primary.contrastText',
-          borderBottom: (theme) => `4px solid ${theme.palette.secondary.main}`,
+          boxShadow: '0 3px 12px rgba(0, 0, 0, 0.14)',
         }}
       >
         <Box sx={{ maxWidth: contentMaxWidth, mx: 'auto', width: '100%' }}>
