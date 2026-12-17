@@ -6,10 +6,10 @@ import {
   Switch,
   Tab,
   Tabs,
-  Typography,
 } from '@mui/material'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import { useState } from 'react'
+import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
 import { PhaseRankingCard } from '../../components/shared/PhaseRankingCard'
 import { usePhases } from '../../hooks/usePhases'
 import { getPoolPhasesInBranch, getRootPhases } from '../../services/phaseHierarchy'
@@ -25,10 +25,7 @@ export const AdminRankingsView = () => {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" gap={1.5}>
-        <EmojiEventsIcon fontSize="large" />
-        <Typography variant="h1">Classements</Typography>
-      </Stack>
+      <AdminPageTitle title="Classements" icon={<EmojiEventsIcon />} />
 
       {phasesError ? <Alert severity="error">{phasesError}</Alert> : null}
       {isPhasesLoading ? (
