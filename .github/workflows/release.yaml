@@ -88,11 +88,11 @@ jobs:
 
       - name: Terraform init
         working-directory: infra/gcp/app
-        run: terraform init -backend-config=backend.hcl
+        run: terraform init -backend-config=backend.hcl -backend-config="bucket=${GCP_PROJECT_ID:?}-tfstate"
 
       - name: Terraform apply
         working-directory: infra/gcp/app
-        run: terraform apply -auto-approve -var="target_version=${VERSION}"
+        run: terraform apply -auto-approve -var="project_id=${GCP_PROJECT_ID:?}" -var="target_version=${VERSION}"
 
   deploy-web:
     name: Deploy Web 🚀
@@ -126,4 +126,6 @@ jobs:
 
       - name: Deploy to Firebase Hosting
         working-directory: infra/gcp
-        run: npx --yes firebase-tools@latest deploy --project="${GCP_PROJECT_ID}" --only=hosting --config=firebase.json
+        run: |
+          sed -i "s/__GCP_PROJECT_ID__/${GCP_PROJECT_ID:?}/g" firebase.json
+          npx --yes firebase-tools@latest deploy --project="${GCP_PROJECT_ID}" --only=hosting --config=firebase.json

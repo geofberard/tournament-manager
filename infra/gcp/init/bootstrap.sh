@@ -173,12 +173,12 @@ State bucket: gs://$STATE_BUCKET
 Next steps:
   1. gcloud auth application-default login
   2. cd infra/gcp/factory
-  3. update backend.hcl and terraform.tfvars if needed
-  4. terraform init -backend-config=backend.hcl
-  5. terraform apply
+  3. export GCP_PROJECT_ID="$PROJECT_ID"
+  4. terraform init -reconfigure -backend-config=backend.hcl -backend-config="bucket=$STATE_BUCKET"
+  5. terraform apply -var="project_id=$PROJECT_ID"
   6. create a service account key from the factory outputs and store it in GitHub secret GCP_SA_KEY
   7. run the GitHub Actions release workflow to publish the API image and deploy the web build
   8. cd ../app
-  9. terraform init -backend-config=backend.hcl
- 10. terraform apply
+  9. terraform init -reconfigure -backend-config=backend.hcl -backend-config="bucket=$STATE_BUCKET"
+ 10. terraform apply -var="project_id=$PROJECT_ID"
 EOF

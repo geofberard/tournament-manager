@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "site": "tournois-scuf-2026",
+    "site": "__GCP_PROJECT_ID__",
     "public": "web/dist",
     "ignore": [
       "firebase.json",
@@ -11,7 +11,7 @@
       {
         "source": "/api/**",
         "run": {
-          "serviceId": "tournois-scuf-2026-api",
+          "serviceId": "__GCP_PROJECT_ID__-api",
           "region": "europe-west1"
         }
       },

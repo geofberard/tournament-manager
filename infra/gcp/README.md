@@ -42,8 +42,9 @@ Si le projet n'existe pas encore, il faut aussi :
 Exemple :
 
 ```bash
+export GCP_PROJECT_ID="mon-projet-gcp"
 ./infra/gcp/init/bootstrap.sh \
-  --project-id my-tournament-prod \
+  --project-id "$GCP_PROJECT_ID" \
   --project-name "Tournament Manager Prod" \
   --billing-account 000000-000000-000000 \
   --region europe-west1
@@ -88,15 +89,15 @@ Le backend GCS de ce root pointe vers `app/backend.hcl` avec le prefix
 1. lancer le bootstrap
 2. `gcloud auth application-default login`
 3. `cd infra/gcp/factory`
-4. ajuster `backend.hcl` et `terraform.tfvars`
-5. `terraform init -backend-config=backend.hcl`
-6. `terraform apply`
+4. vérifier que `GCP_PROJECT_ID` désigne le projet du bootstrap
+5. `terraform init -reconfigure -backend-config=backend.hcl -backend-config="bucket=${GCP_PROJECT_ID:?}-tfstate"`
+6. `terraform apply -var="project_id=${GCP_PROJECT_ID:?}"`
 7. creer une cle pour le service account CI et la mettre dans le secret GitHub `GCP_SA_KEY`
 8. laisser GitHub Actions pousser l'image API
 9. `cd ../app`
-10. ajuster `backend.hcl` et `terraform.tfvars`, notamment `target_version`
-11. `terraform init -backend-config=backend.hcl`
-12. `terraform apply`
+10. vérifier la valeur de `target_version` pour une application manuelle
+11. `terraform init -reconfigure -backend-config=backend.hcl -backend-config="bucket=${GCP_PROJECT_ID:?}-tfstate"`
+12. `terraform apply -var="project_id=${GCP_PROJECT_ID:?}"`
 13. le workflow release applique Terraform puis deploie le front
 
 ## GitHub Actions
@@ -113,8 +114,8 @@ Exemple pour creer la cle apres le `terraform apply` du root `factory` :
 
 ```bash
 gcloud iam service-accounts keys create github-actions-ci-key.json \
-  --project my-tournament-prod \
-  --iam-account github-actions-ci@my-tournament-prod.iam.gserviceaccount.com
+  --project "$GCP_PROJECT_ID" \
+  --iam-account "github-actions-ci@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
 ```
 
 Ensuite, ajoute le contenu de `github-actions-ci-key.json` dans le secret GitHub
@@ -158,12 +159,12 @@ release Firebase Hosting effectuee par le workflow release.
 Le front utilise des chemins relatifs vers l'API. Le client web appelle donc
 directement `/api/...`.
 
-Le fichier `infra/gcp/firebase.json` contient la configuration Hosting :
+La CI remplace `__GCP_PROJECT_ID__` dans `infra/gcp/firebase.json` avant le déploiement.
 
 ```json
 {
   "hosting": {
-    "site": "tournois-scuf-2026",
+    "site": "__GCP_PROJECT_ID__",
     "public": "web/dist",
     "ignore": [
       "firebase.json",
@@ -174,7 +175,7 @@ Le fichier `infra/gcp/firebase.json` contient la configuration Hosting :
       {
         "source": "/api/**",
         "run": {
-          "serviceId": "tournois-scuf-2026-api",
+          "serviceId": "__GCP_PROJECT_ID__-api",
           "region": "europe-west1"
         }
       },
@@ -195,23 +196,17 @@ Le site par defaut est `https://<project-id>.web.app`, avec aussi
 
 ## Base Cloud SQL
 
-Pour reduire les couts hors usage, la base Cloud SQL peut etre arretee et
-demarree manuellement :
+Passer l’identifiant du projet en premier argument, puis `stop` ou `start`.
+Le script cible l’instance `<project-id>-db` créée par Terraform.
 
 ```bash
-./infra/gcp/manage-db.sh stop
-./infra/gcp/manage-db.sh start
-```
-
-Il est possible de cibler un autre projet ou une autre instance :
-
-```bash
-./infra/gcp/manage-db.sh --project-id my-tournament-prod --instance my-db stop
+./infra/gcp/manage-db.sh mon-projet stop
+./infra/gcp/manage-db.sh mon-projet start
 ```
 
 ## CORS
 
-Les origins CORS sont centralisees dans `cors_allowed_origins`.
+Terraform ajoute les deux domaines Firebase à `cors_allowed_origins`.
 Chaque valeur doit etre un origin, pas une URL complete avec un chemin.
 En local, l'application Spring Boot utilise par defaut
 `http://localhost:*,http://127.0.0.1:*`.
@@ -221,8 +216,7 @@ Exemple :
 
 ```hcl
 cors_allowed_origins = [
-  "https://<project-id>.web.app",
-  "https://<project-id>.firebaseapp.com",
+  "https://geofberard.github.io",
 ]
 ```
 

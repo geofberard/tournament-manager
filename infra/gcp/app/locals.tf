@@ -12,7 +12,10 @@ locals {
     "sqladmin.googleapis.com",
   ])
 
-  cors_allowed_origins_csv = join(",", distinct(var.cors_allowed_origins))
+  cors_allowed_origins_csv = join(",", distinct(concat(var.cors_allowed_origins, [
+    "https://${local.firebase_hosting_site_id}.web.app",
+    "https://${local.firebase_hosting_site_id}.firebaseapp.com",
+  ])))
 
   cloud_run_service_name       = "${var.project_id}-api"
   firebase_hosting_site_id     = coalesce(var.firebase_hosting_site_id, var.project_id)

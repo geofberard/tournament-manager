@@ -1,5 +1,4 @@
-project_id = "tournois-scuf-2026"
-region     = "europe-west1"
+region = "europe-west1"
 
 target_version = "0.1.0"
 
@@ -10,11 +9,7 @@ cloud_run_max_instances = 3
 
 cors_allowed_origins = [
   "https://geofberard.github.io",
-  "https://tournois-scuf-2026.web.app",
-  "https://tournois-scuf-2026.firebaseapp.com",
 ]
-
-firebase_hosting_site_id = "tournois-scuf-2026"
 
 database_tier                = "db-custom-1-3840"
 database_edition             = "ENTERPRISE"
