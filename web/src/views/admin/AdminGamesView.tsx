@@ -15,7 +15,7 @@ import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd'
 import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball'
 import { useCallback, useState } from 'react'
 import { useSWRConfig } from 'swr'
-import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
+import { PageTitle } from '../../components/shared/PageTitle'
 import { AdminGamesFilters } from '../../components/admin/AdminGamesFilters'
 import { useAdminGamesPreferences } from '../../hooks/useAdminGamesPreferences'
 import { AdminGamesTable } from '../../components/admin/AdminGamesTable'
@@ -232,7 +232,7 @@ export const AdminGamesView = () => {
 
   return (
     <Stack spacing={3}>
-      <AdminPageTitle
+      <PageTitle
         title="Matchs"
         icon={<SportsVolleyballIcon />}
         count={isLoading || errorMessage ? undefined : games.length}

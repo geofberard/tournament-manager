@@ -1,4 +1,6 @@
-import { Alert, CircularProgress, FormControlLabel, Paper, Stack, Switch, Tab, Tabs, Typography } from '@mui/material'
+import { Alert, CircularProgress, FormControlLabel, Paper, Stack, Switch, Tab, Tabs } from '@mui/material'
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
+import { PageTitle } from '../../components/shared/PageTitle'
 import { MarkdownContent } from '../../components/shared/MarkdownContent'
 import { useState } from 'react'
 import useSWR from 'swr'
@@ -17,8 +19,7 @@ export const TeamResultsView = ({ currentTeam }: TeamResultsViewProps) => {
   const [selectedPhaseId, setSelectedPhaseId] = useState<string | null>(null)
   const [showAllResults, setShowAllResults] = useState(false)
   const rootPhases = getRootPhases(phases)
-  const effectiveSelectedPhaseId = selectedPhaseId ?? rootPhases.at(-1)?.id ?? null
-  const selectedPhase = rootPhases.find((phase) => phase.id === effectiveSelectedPhaseId) ?? null
+  const selectedPhase = rootPhases.find((phase) => phase.id === selectedPhaseId) ?? rootPhases.at(-1)
   const poolPhases = selectedPhase ? getPoolPhasesInBranch(phases, selectedPhase) : []
   const poolPhaseIds = poolPhases.map((phase) => phase.id)
   const {
@@ -41,20 +42,17 @@ export const TeamResultsView = ({ currentTeam }: TeamResultsViewProps) => {
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h1">Résultats</Typography>
-
+      <PageTitle title="Résultats" icon={<EmojiEventsIcon />} />
       {isPhasesLoading ? (
         <Stack direction="row" justifyContent="center" sx={{ py: 3 }}>
           <CircularProgress />
         </Stack>
-      ) : null}
-
-      {phasesErrorMessage ? (
+      ) : phasesErrorMessage ? (
         <Alert severity="warning">Les phases sont indisponibles pour le moment.</Alert>
-      ) : null}
-
-      <Stack spacing={2}>
-        {rootPhases.length > 0 ? (
+      ) : !selectedPhase ? (
+        <Alert severity="info">Aucune phase n'est disponible pour le moment.</Alert>
+      ) : (
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
           <Stack
             alignItems={{ xs: 'stretch', sm: 'center' }}
             direction={{ xs: 'column', sm: 'row' }}
@@ -62,7 +60,7 @@ export const TeamResultsView = ({ currentTeam }: TeamResultsViewProps) => {
             spacing={1.5}
           >
             <Tabs
-              value={effectiveSelectedPhaseId ?? false}
+              value={selectedPhase.id}
               onChange={(_event, value: string) => setSelectedPhaseId(value)}
               variant="scrollable"
               scrollButtons="auto"
@@ -84,38 +82,37 @@ export const TeamResultsView = ({ currentTeam }: TeamResultsViewProps) => {
               sx={{ flexShrink: 0, ml: { xs: 0, sm: 2 } }}
             />
           </Stack>
-        ) : null}
-        <Paper variant="outlined" sx={{ p: 2.5 }}>
-          <Stack spacing={1.5}>
-            {phaseDetails ? (
-              <MarkdownContent content={phaseDetails} />
-            ) : (
-              <Typography variant="body2" color="text.secondary">
-                Aucun detail n'est disponible pour cette phase.
-              </Typography>
-            )}
-          </Stack>
-        </Paper>
-        {!selectedPhase ? (
-          <Alert severity="info">Aucune phase n'est disponible pour le moment.</Alert>
-        ) : poolPhases.length === 0 ? (
-          <Alert severity="info">Aucune poule n'est disponible pour cette phase.</Alert>
-        ) : isPoolPhasesStatisticsLoading ? (
-          <Stack direction="row" justifyContent="center" sx={{ py: 3 }}>
-            <CircularProgress />
-          </Stack>
-        ) : poolPhasesStatisticsError ? (
-          <Alert severity="error">Le chargement des resultats a echoue.</Alert>
-        ) : visiblePoolPhases.length === 0 ? (
-          <Alert severity="info">Aucun résultat n'est disponible pour cette équipe dans cette phase.</Alert>
-        ) : (
-          <Stack>
-            {visiblePoolPhases.map((phase) => (
-              <PhaseRankingCard currentTeamId={currentTeam.id} key={phase.id} phase={phase} />
-            ))}
-          </Stack>
-        )}
-      </Stack>
+          {phaseDetails ? (
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, borderLeft: 4, borderLeftColor: 'secondary.main' }}>
+              <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
+                <MarkdownContent content={phaseDetails} />
+              </Stack>
+            </Paper>
+          ) : null}
+          {poolPhases.length === 0 ? (
+            <Alert severity="info">Aucune poule n'est disponible pour cette phase.</Alert>
+          ) : isPoolPhasesStatisticsLoading ? (
+            <Stack direction="row" justifyContent="center" sx={{ py: 3 }}>
+              <CircularProgress />
+            </Stack>
+          ) : poolPhasesStatisticsError ? (
+            <Alert severity="error">Le chargement des résultats a échoué.</Alert>
+          ) : visiblePoolPhases.length === 0 ? (
+            <Alert severity="info">Aucun résultat n'est disponible pour cette équipe dans cette phase.</Alert>
+          ) : (
+            <Stack>
+              {visiblePoolPhases.map((phase) => (
+                <PhaseRankingCard
+                  currentTeamId={currentTeam.id}
+                  key={phase.id}
+                  phase={phase}
+                  statistics={statisticsByPhaseId.get(phase.id)}
+                />
+              ))}
+            </Stack>
+          )}
+        </Stack>
+      )}
     </Stack>
   )
 }

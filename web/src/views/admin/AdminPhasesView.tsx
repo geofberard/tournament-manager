@@ -11,7 +11,7 @@ import {
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
 import AddIcon from '@mui/icons-material/Add'
 import { useSWRConfig } from 'swr'
-import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
+import { PageTitle } from '../../components/shared/PageTitle'
 import { ManagePhaseForm } from '../../components/admin/ManagePhaseForm'
 import { PhaseTreeRoot } from '../../components/admin/PhaseTreeRoot'
 import { usePhaseTree } from '../../hooks/usePhaseTree'
@@ -94,7 +94,7 @@ export const AdminPhasesView = () => {
 
   return (
     <Stack spacing={3}>
-      <AdminPageTitle
+      <PageTitle
         title="Phases"
         icon={<AccountTreeOutlinedIcon />}
         count={isLoading || errorMessage ? undefined : phases.length}

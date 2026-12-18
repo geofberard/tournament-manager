@@ -9,7 +9,7 @@ import {
 } from '@mui/material'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import { useState } from 'react'
-import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
+import { PageTitle } from '../../components/shared/PageTitle'
 import { PhaseRankingCard } from '../../components/shared/PhaseRankingCard'
 import { usePhases } from '../../hooks/usePhases'
 import { getPoolPhasesInBranch, getRootPhases } from '../../services/phaseHierarchy'
@@ -25,7 +25,7 @@ export const AdminRankingsView = () => {
 
   return (
     <Stack spacing={3}>
-      <AdminPageTitle title="Classements" icon={<EmojiEventsIcon />} />
+      <PageTitle title="Classements" icon={<EmojiEventsIcon />} />
 
       {phasesError ? <Alert severity="error">{phasesError}</Alert> : null}
       {isPhasesLoading ? (

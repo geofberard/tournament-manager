@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, CircularProgress, Stack, Typography } from '@mui/material'
 import StadiumOutlinedIcon from '@mui/icons-material/StadiumOutlined'
 import { AdminCourtList } from '../../components/admin/AdminCourtList'
-import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
+import { PageTitle } from '../../components/shared/PageTitle'
 import { useGames } from '../../hooks/useGames'
 import { buildCourtSchedules } from '../../services/courtSchedule'
 
@@ -23,7 +23,7 @@ export const AdminTerrainsView = () => {
 
   return (
     <Stack spacing={3}>
-      <AdminPageTitle
+      <PageTitle
         title="Terrains"
         icon={<StadiumOutlinedIcon />}
         count={isLoading || errorMessage ? undefined : schedules.length}

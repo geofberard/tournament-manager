@@ -1,4 +1,4 @@
-import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material'
+import { alpha, Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material'
 import type { ContestantStats } from '../../services/statisticsService'
 
 type RankingTableProps = {
@@ -25,23 +25,35 @@ export const RankingTable = ({
   }
 
   if (!isLoading && rankings.length === 0) {
-    return <Alert severity="info">Les resultats ne sont pas encore disponibles.</Alert>
+    return <Alert severity="info">Les résultats ne sont pas encore disponibles.</Alert>
   }
 
   return (
     <TableContainer component={Paper} variant="outlined">
-      <Table size="small">
+      <Table
+        size="small"
+        sx={{
+          '& .MuiTableCell-root': { px: { xs: 0.5, sm: 2 }, py: 1, fontVariantNumeric: 'tabular-nums' },
+          '& .MuiTableCell-root:first-of-type': { width: { xs: 36, sm: 72 } },
+          '& .MuiTableCell-root:nth-of-type(2)': { overflowWrap: 'anywhere', minWidth: 84 },
+          '& .MuiTableCell-root:last-of-type': { pr: { xs: 1, sm: 2 } },
+          '& .MuiTableRow-root.Mui-selected': { bgcolor: (theme) => alpha(theme.palette.secondary.main, 0.18) },
+          '& .Mui-selected td': { fontWeight: 700 },
+          '& .MuiTableCell-root.ranking-score': { fontWeight: 800 },
+          '& .Mui-selected td:first-of-type': { boxShadow: (theme) => `inset 3px 0 ${theme.palette.secondary.main}` },
+        }}
+      >
         <TableHead>
           <TableRow>
-            <TableCell align="center" sx={{ width: 72 }}>
+            <TableCell align="center">
               #
             </TableCell>
-            <TableCell>Equipe</TableCell>
+            <TableCell>Équipe</TableCell>
             <TableCell align="center">J</TableCell>
             <TableCell align="center">G</TableCell>
             <TableCell align="center">N</TableCell>
             <TableCell align="center">D</TableCell>
-            <TableCell align="center">Pts</TableCell>
+            <TableCell align="center" className="ranking-score">Pts</TableCell>
             {extended ? <TableCell align="center">Marqués</TableCell> : null}
             {extended ? <TableCell align="center">Pris</TableCell> : null}
             {extended ? <TableCell align="center">Diff.</TableCell> : null}
@@ -70,16 +82,8 @@ export const RankingTable = ({
             }
 
             return (
-              <TableRow
-                key={entry.contestant.id}
-                selected={isSelected}
-                sx={{
-                  '& td': {
-                    fontWeight: isSelected ? 700 : 400,
-                  },
-                }}
-              >
-                <TableCell align="center" sx={{ width: 72 }}>
+              <TableRow key={entry.contestant.id} selected={isSelected}>
+                <TableCell align="center">
                   <Box sx={{ display: 'flex', justifyContent: 'center' }}>
                     {isTop3 ?
                       <Chip size="small" sx={{ backgroundColor: colorChip }} label={rankingIndex} />
@@ -92,7 +96,7 @@ export const RankingTable = ({
                 <TableCell align="center">{entry.won}</TableCell>
                 <TableCell align="center">{entry.drawn}</TableCell>
                 <TableCell align="center">{entry.lost}</TableCell>
-                <TableCell align="center">{entry.score}</TableCell>
+                <TableCell align="center" className="ranking-score">{entry.score}</TableCell>
                 {extended ? <TableCell align="center">{entry.pointsFor}</TableCell> : null}
                 {extended ? <TableCell align="center">{entry.pointsAgainst}</TableCell> : null}
                 {extended ? <TableCell align="center">{entry.pointsDiff}</TableCell> : null}

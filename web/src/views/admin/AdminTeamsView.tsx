@@ -15,7 +15,7 @@ import {
   useTheme,
 } from '@mui/material'
 import { useSWRConfig } from 'swr'
-import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
+import { PageTitle } from '../../components/shared/PageTitle'
 import { BulkCreateTeamsForm } from '../../components/admin/BulkCreateTeamsForm'
 import { ManageTeamForm } from '../../components/admin/ManageTeamForm'
 import { TeamList } from '../../components/admin/TeamList'
@@ -139,7 +139,7 @@ export const AdminTeamsView = () => {
 
   return (
     <Stack spacing={3}>
-      <AdminPageTitle
+      <PageTitle
         title="Équipes"
         icon={<GroupsOutlinedIcon />}
         count={isLoading || errorMessage ? undefined : teams.length}

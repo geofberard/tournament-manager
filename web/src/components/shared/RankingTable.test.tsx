@@ -60,7 +60,7 @@ describe('RankingTable', () => {
     renderTable()
 
     // THEN
-    expect(screen.getByText("Les resultats ne sont pas encore disponibles.")).toBeInTheDocument()
+    expect(screen.getByText("Les résultats ne sont pas encore disponibles.")).toBeInTheDocument()
   })
 
   it('should render ranking rows and highlight the current team rank', () => {
@@ -77,6 +77,17 @@ describe('RankingTable', () => {
     expect(tigresRow).toHaveClass('Mui-selected')
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(screen.getByText('7')).toBeInTheDocument()
+  })
+
+  it.each([false, true])('emphasizes points without selecting any team (extended: %s)', (extended) => {
+    renderTable({ currentTeamId: '', extended, rankings: [rankings[0]] })
+
+    expect(screen.getByText('Aigles').closest('tr')).not.toHaveClass('Mui-selected')
+    expect(screen.getByText('Pts')).toHaveStyle({ fontWeight: '800' })
+    expect(screen.getByText('6')).toHaveStyle({ fontWeight: '800' })
+    if (extended) {
+      expect(screen.getByText('12')).not.toHaveStyle({ fontWeight: '800' })
+    }
   })
 
   it('should display all scoring statistics in extended mode', () => {

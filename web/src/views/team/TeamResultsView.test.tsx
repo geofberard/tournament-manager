@@ -80,7 +80,11 @@ describe('TeamResultsView', () => {
         { id: 'team-1', name: 'Aigles' },
         { id: 'team-2', name: 'Tigres' },
       ],
-      teamStats: [],
+      teamStats: [{
+        contestant: { id: 'team-2', name: 'Tigres' },
+        played: 1, won: 1, drawn: 0, lost: 0, score: 3,
+        pointsFor: 21, pointsAgainst: 10, pointsDiff: 11,
+      }],
     }])
 
     // WHEN
@@ -95,7 +99,8 @@ describe('TeamResultsView', () => {
     expect(screen.getByText('Premier paragraphe.')).toBeInTheDocument()
     expect(screen.getByText('Second paragraphe.')).toBeInTheDocument()
     expect(await screen.findByText('Poule A')).toBeInTheDocument()
-    expect(screen.getByText("Les resultats ne sont pas encore disponibles.")).toBeInTheDocument()
+    expect(getPhaseStatisticsMock).not.toHaveBeenCalled()
+    expect(screen.getByRole('row', { name: /1 Tigres 1 1 0 0 3/ })).toHaveClass('Mui-selected')
   })
 
   it('should switch between current team results and every result', async () => {
@@ -157,7 +162,7 @@ describe('TeamResultsView', () => {
     expect(screen.queryByText('Details du brassage')).not.toBeInTheDocument()
   })
 
-  it('should render a fallback message when the phase has no details', () => {
+  it('should omit the details panel when the phase has no details', () => {
     // GIVEN
     usePhasesMock.mockReturnValue({
       errorMessage: null,
@@ -168,7 +173,8 @@ describe('TeamResultsView', () => {
     renderView()
 
     // THEN
-    expect(screen.getByText("Aucun detail n'est disponible pour cette phase.")).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Brassage' })).toBeInTheDocument()
+    expect(screen.queryByText(/Aucun détail|Aucun detail/)).not.toBeInTheDocument()
   })
 
   it('should render an empty pool state for bracket phases for now', () => {
@@ -182,7 +188,7 @@ describe('TeamResultsView', () => {
     renderView()
 
     // THEN
-    expect(screen.queryByText("Les resultats ne sont pas encore disponibles.")).not.toBeInTheDocument()
+    expect(screen.queryByText("Les résultats ne sont pas encore disponibles.")).not.toBeInTheDocument()
     expect(screen.getByText("Aucune poule n'est disponible pour cette phase.")).toBeInTheDocument()
   })
 })
