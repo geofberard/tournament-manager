@@ -1,0 +1,52 @@
+.court-map {
+  --available-height: calc(100dvh - var(--map-offset, 160px) - env(safe-area-inset-bottom, 0px));
+  width: min(100%, max(300px, var(--available-height) * 2));
+  aspect-ratio: 2;
+  margin: auto;
+  position: relative;
+}
+
+.court-map__floor {
+  width: 100%;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+}
+
+.court-map__floor img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.court-map__floor span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: max(22px, 5cqw);
+  aspect-ratio: 1;
+  background: #222;
+  color: white;
+  border: 0.24cqw solid white;
+  border-radius: 50%;
+  font-size: max(13px, 3cqw);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.court-map--vertical {
+  width: min(100%, max(150px, var(--available-height) / 2));
+  aspect-ratio: 1 / 2;
+}
+
+.court-map--vertical .court-map__floor {
+  width: 200%;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.court-map--vertical .court-map__floor span {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}

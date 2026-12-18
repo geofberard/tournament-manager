@@ -1,11 +1,14 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import { TeamTerrainView } from './TeamTerrainView'
 
 describe('TeamTerrainView', () => {
-  it('should display the terrain map', () => {
-    render(<TeamTerrainView />)
+  afterEach(cleanup)
 
-    expect(screen.getByRole('img', { name: 'Plan du terrain' })).toHaveAttribute('src', expect.stringContaining('map.png'))
+  it('should display the venue and map without a fullscreen control', () => {
+    render(<TeamTerrainView />)
+    expect(screen.getByText('Gymnase Charles Mildé')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Plan des terrains' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Agrandir le plan' })).not.toBeInTheDocument()
   })
 })

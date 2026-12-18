@@ -20,7 +20,7 @@ import CloseIcon from '@mui/icons-material/Close'
 import LocalDiningIcon from '@mui/icons-material/LocalDining'
 import MapIcon from '@mui/icons-material/Map'
 import QrCode2Icon from '@mui/icons-material/QrCode2'
-import mapImage from '../../assets/map.png'
+import { CourtMap } from '../../components/shared/CourtMap'
 import foodImage from '../../assets/food.png'
 import qrCodeImage from '../../assets/qrcode.png'
 
@@ -40,7 +40,7 @@ const infoItems: InfoItem[] = [
     title: 'Plan des terrains',
     description: 'Où se trouve chaque terrain',
     icon: <MapIcon />,
-    content: <img src={mapImage} alt="Plan des terrains" style={imageStyle} />,
+    content: <CourtMap />,
   },
   {
     key: 'food',
