@@ -1,11 +1,13 @@
 import { alpha, Box, Button, IconButton, Stack, Tooltip, Typography } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
 import type { AppRoute } from '../../app/routes'
 
-type NavigationMenuProps = {
+export type NavigationMenuProps = {
   actionIcon?: React.ReactNode
   actionLabel: string
   currentPath: string
   logoAlt?: string
+  logoLink?: { to: string; label: string }
   logoSrc?: string
   onActionClick: () => void
   onNavigate: (path: string) => void
@@ -19,6 +21,7 @@ export const NavigationMenu = ({
   actionLabel,
   currentPath,
   logoAlt,
+  logoLink,
   logoSrc,
   onActionClick,
   onNavigate,
@@ -26,11 +29,30 @@ export const NavigationMenu = ({
   subtitle,
   title,
 }: NavigationMenuProps) => {
+  const logo = logoSrc && (
+    <Box component="img" src={logoSrc} alt={logoAlt ?? ''} sx={{ display: 'block', width: { xs: 40, md: 50 } }} />
+  )
+
   const identity = (
     <Stack direction="row" gap={1} alignItems="center" minWidth={0}>
-      {logoSrc && (
-        <Box component="img" src={logoSrc} alt={logoAlt ?? ''} sx={{ width: { xs: 40, md: 50 } }} />
-      )}
+      {logo && logoLink ? (
+        <Box
+          component={RouterLink}
+          to={logoLink.to}
+          aria-label={logoLink.label}
+          sx={{
+            display: 'grid',
+            placeItems: 'center',
+            minWidth: 44,
+            minHeight: 44,
+            flexShrink: 0,
+            borderRadius: 1.5,
+            '&:focus-visible': { outline: '2px solid white', outlineOffset: 2 },
+          }}
+        >
+          {logo}
+        </Box>
+      ) : logo}
       <Box minWidth={0}>
         <Typography noWrap sx={{ fontSize: { xs: 16, md: 18 }, fontWeight: 800, letterSpacing: '-0.03em' }}>
           {title}

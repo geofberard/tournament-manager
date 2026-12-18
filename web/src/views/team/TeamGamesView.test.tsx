@@ -132,8 +132,9 @@ describe('TeamGamesView', () => {
         },
         {
           id: 'referee-game',
-          phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
+          phase: { id: 'phase-2', name: 'Finale', order: 2, type: 'BRACKET' },
           status: GameStatus.Scheduled,
+          time: new Date('2099-01-01T10:00:00Z'),
           contestants: new Set([
             { id: 'team-6', name: 'Lions' },
             { id: 'team-7', name: 'Aigles' },
@@ -147,6 +148,7 @@ describe('TeamGamesView', () => {
     const firstView = renderTeamGames()
 
     expect(screen.getByText('Lynx')).toBeInTheDocument()
+    expect(screen.getByText('Lions')).toBeInTheDocument()
 
     const filter = screen.getByRole('switch', { name: 'Mes matchs' })
     expect(filter).not.toBeChecked()

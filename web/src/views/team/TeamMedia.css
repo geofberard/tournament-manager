@@ -1,0 +1,19 @@
+.team-media-frame {
+  --frame-inset: 4px;
+  --frame-total-inset: calc(2 * var(--frame-inset));
+  box-sizing: content-box;
+  max-width: calc(100% - var(--frame-total-inset));
+  overflow: hidden;
+  border: var(--frame-inset) solid #fff;
+  border-radius: calc(10px + var(--frame-inset));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+.team-buvette-menu {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(min(100%, 600px) - var(--frame-total-inset));
+  max-height: calc(70vh - var(--frame-total-inset));
+  margin-inline: auto;
+}

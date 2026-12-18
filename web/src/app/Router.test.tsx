@@ -191,16 +191,17 @@ describe('Router', () => {
 
     // THEN
     expect(screen.getByText('Espace équipe')).toBeInTheDocument()
-    expect(screen.getByText('Bienvenue Tigres')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ouvrir résultats' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ouvrir matchs' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'À vous de jouer.' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Résultats et classement' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voir mes matchs' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voir la carte de la buvette' })).toBeInTheDocument()
 
     await waitFor(() => {
       expect(window.location.pathname).toBe(TEAM_HOME_PATH)
     })
   })
 
-  it('should render the team matches page when requested', () => {
+  it('should render the team matches page and return home from the SCUF logo', () => {
     // GIVEN
     setPath(TEAM_GAMES_PATH)
 
@@ -249,6 +250,10 @@ describe('Router', () => {
     expect(screen.getByRole('heading', { name: 'À venir' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Terminés' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Résultats' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'SCUF – Accueil de l’espace équipe' }))
+    expect(window.location.pathname).toBe(TEAM_HOME_PATH)
+    expect(screen.getByRole('heading', { name: 'À vous de jouer.' })).toBeInTheDocument()
   })
 
   it('should redirect /admin to /admin/login when the admin is not authenticated', async () => {

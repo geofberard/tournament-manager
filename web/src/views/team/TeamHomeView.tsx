@@ -1,96 +1,157 @@
-import { Button, Card, CardActions, CardContent, Stack, Typography } from '@mui/material'
+import '@fontsource/anton/latin-400.css'
+import './TeamHomeView.css'
+import { useEffect, useState } from 'react'
+import { ButtonBase } from '@mui/material'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
-import LocalDiningIcon from '@mui/icons-material/LocalDining'
-import MapIcon from '@mui/icons-material/Map'
-import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball'
+import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
+import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined'
+import MapOutlinedIcon from '@mui/icons-material/MapOutlined'
+import type { SvgIconComponent } from '@mui/icons-material'
 import { Link as RouterLink } from 'react-router-dom'
 import {
   TEAM_BUVETTE_PATH,
   TEAM_GAMES_PATH,
+  TEAM_REFEREE_GAME_PATH,
   TEAM_RESULTS_PATH,
   TEAM_TERRAINS_PATH,
-  teamRoutes,
 } from '../../app/routes'
+import poster from '../../assets/volley-poster.svg'
+import { useGames } from '../../hooks/useGames'
+import { formatGameTime, getGameTeams } from '../../services/courtSchedule'
+import { getDisplayedGameStatus } from '../../services/gameStatus'
+import type { Game } from '../../services/gamesService'
 import type { Team } from '../../services/teamsService'
 
 type TeamHomeViewProps = {
   currentTeam: Team
 }
 
-const sections = [
-  {
-    description:
-      "Retrouvez les matchs à venir, les matchs en cours, les rencontres terminées et vos arbitrages.",
-    icon: <SportsVolleyballIcon color="primary" fontSize="large" />,
-    path: TEAM_GAMES_PATH,
-  },
-  {
-    description:
-      "Consultez les classements par phase, les poules de votre équipe et les résultats déjà enregistrés.",
-    icon: <EmojiEventsIcon color="primary" fontSize="large" />,
-    path: TEAM_RESULTS_PATH,
-  },
-  {
-    description:
-      "Repérez rapidement les terrains et vérifiez où se jouent les prochaines rencontres.",
-    icon: <MapIcon color="primary" fontSize="large" />,
-    path: TEAM_TERRAINS_PATH,
-  },
-  {
-    description:
-      "Gardez le menu de la buvette sous la main pendant la journée du tournoi.",
-    icon: <LocalDiningIcon color="primary" fontSize="large" />,
-    path: TEAM_BUVETTE_PATH,
-  },
-].map((section) => ({
-  ...section,
-  label: teamRoutes.find((route) => route.path === section.path)?.label ?? '',
-}))
+const scheduleRefreshInterval = 10_000
 
-export const TeamHomeView = ({ currentTeam }: TeamHomeViewProps) => (
-  <Stack spacing={3}>
-    <Stack spacing={0.75}>
-      <Typography variant="h1">Bienvenue {currentTeam.name}</Typography>
-      <Typography color="text.secondary">
-        Retrouvez ici les raccourcis utiles pour suivre votre tournoi.
-      </Typography>
-    </Stack>
+const getTeamAppointment = (games: Game[], teamId: string, now: Date) => {
+  const relevantGames = games.flatMap((game) => {
+    const isReferee = game.referee?.id === teamId
+    const teams = getGameTeams(game)
+    if (!isReferee && !teams.some((team) => team.id === teamId)) return []
 
-    <Stack
-      component="section"
-      aria-label="Sections équipe"
-      sx={{
-        display: 'grid',
-        gap: 2,
-        gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
-      }}
-    >
-      {sections.map((section) => (
-        <Card key={section.path} variant="outlined" sx={{ display: 'flex', flexDirection: 'column' }}>
-          <CardContent sx={{ flex: 1 }}>
-            <Stack spacing={1.5}>
-              <Stack direction="row" alignItems="center" gap={1.25}>
-                {section.icon}
-                <Typography variant="h2">{section.label}</Typography>
-              </Stack>
-              <Stack spacing={0.5}>
-                <Typography color="text.secondary">{section.description}</Typography>
-              </Stack>
-            </Stack>
-          </CardContent>
-          <CardActions sx={{ px: 2, pb: 2, pt: 0 }}>
-            <Button
-              component={RouterLink}
-              endIcon={<ArrowForwardIcon />}
-              to={section.path}
-              variant="contained"
-            >
-              Ouvrir {section.label.toLowerCase()}
-            </Button>
-          </CardActions>
-        </Card>
-      ))}
-    </Stack>
-  </Stack>
+    return [{ game, isReferee, teams, status: getDisplayedGameStatus(game, games, now) }]
+  })
+
+  return relevantGames.find(({ isReferee, status }) => isReferee && status === 'in_progress')
+    ?? relevantGames.find(({ status }) => status === 'in_progress')
+    ?? relevantGames.find(({ status }) => status === 'scheduled')
+}
+
+type HomeShortcutProps = {
+  to: string
+  label: string
+  detail: string
+  icon: SvgIconComponent
+  variant: 'buvette' | 'plan' | 'results'
+}
+
+const HomeShortcut = ({ to, label, detail, icon: Icon, variant }: HomeShortcutProps) => (
+  <ButtonBase
+    component={RouterLink}
+    to={to}
+    aria-label={label}
+    className={`team-home__shortcut team-home__shortcut--${variant}`}
+  >
+    <Icon className="team-home__shortcut-icon" />
+    <span className="team-home__shortcut-copy">
+      <strong>{label}</strong>
+      <span>{detail}</span>
+    </span>
+    <ArrowForwardIcon className="team-home__arrow" />
+  </ButtonBase>
 )
+
+export const TeamHomeView = ({ currentTeam }: TeamHomeViewProps) => {
+  const { games, errorMessage, isLoading } = useGames({ refreshInterval: scheduleRefreshInterval })
+  // A match can start at its scheduled time without a change to the API response.
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(new Date()), scheduleRefreshInterval)
+    return () => window.clearInterval(interval)
+  }, [])
+
+  const appointment = errorMessage || isLoading ? undefined : getTeamAppointment(games, currentTeam.id, now)
+  const isLive = appointment?.status === 'in_progress'
+  const canOpenArbitrage = appointment?.isReferee && isLive
+  const time = appointment && formatGameTime(appointment.game)?.replace(':', ' h ')
+  const location = appointment && [time, appointment.game.court].filter(Boolean).join(' · ')
+  const contestants = appointment?.teams.map(({ name }) => name) ?? []
+  if (contestants.length === 1) contestants.push('Équipe à confirmer')
+  const scheduleMessage = errorMessage
+    ? 'Le planning est indisponible pour le moment.'
+    : isLoading ? 'Chargement du planning…' : 'Aucun match à jouer ou à arbitrer pour le moment.'
+
+  return (
+    <div className="team-home">
+      <header className="team-home__hero">
+        <img src={poster} className="team-home__poster" alt="" />
+        <p className="team-home__tournament">Tournoi SCUF Volley</p>
+        <h1>À vous<br /> de jouer.</h1>
+        <p className="team-home__team">{currentTeam.name}</p>
+      </header>
+
+      <section className="team-home__appointment" aria-labelledby="team-appointment-title">
+        <div aria-live="polite">
+          <div className="team-home__appointment-heading">
+            <h2 id="team-appointment-title">
+              {appointment ? (appointment.isReferee ? 'Vous arbitrez' : 'Vous jouez') : 'Vos matchs'}
+            </h2>
+            {appointment && (
+              <span className={isLive ? 'team-home__status team-home__status--live' : 'team-home__status'}>
+                {isLive ? 'En cours' : 'À venir'}
+              </span>
+            )}
+          </div>
+          {appointment ? (
+            <>
+              {location && <p className="team-home__location">{location}</p>}
+              <p>{contestants.join(' – ') || 'Équipes à confirmer'}</p>
+            </>
+          ) : <p>{scheduleMessage}</p>}
+        </div>
+        <div className="team-home__appointment-actions">
+          <ButtonBase
+            component={RouterLink}
+            to={canOpenArbitrage
+              ? TEAM_REFEREE_GAME_PATH.replace(':id', encodeURIComponent(appointment.game.id))
+              : TEAM_GAMES_PATH}
+            className={canOpenArbitrage ? 'team-home__action team-home__action--live' : 'team-home__action'}
+          >
+            {canOpenArbitrage ? 'Ouvrir l’arbitrage' : 'Voir mes matchs'}
+            <ArrowForwardIcon className="team-home__arrow" />
+          </ButtonBase>
+        </div>
+      </section>
+
+      <div className="team-home__practical">
+        <HomeShortcut
+          to={TEAM_BUVETTE_PATH}
+          label="Voir la carte de la buvette"
+          detail="Boissons et restauration"
+          icon={LocalCafeOutlinedIcon}
+          variant="buvette"
+        />
+        <HomeShortcut
+          to={TEAM_TERRAINS_PATH}
+          label="Plan des terrains"
+          detail="Gymnase Charles Mildé"
+          icon={MapOutlinedIcon}
+          variant="plan"
+        />
+      </div>
+
+      <HomeShortcut
+        to={TEAM_RESULTS_PATH}
+        label="Résultats et classement"
+        detail="Scores et classement de votre poule"
+        icon={EmojiEventsOutlinedIcon}
+        variant="results"
+      />
+    </div>
+  )
+}

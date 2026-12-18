@@ -12,6 +12,6 @@ describe('TeamBuvetteView', () => {
       'src',
       expect.stringContaining('food.png'),
     )
-    expect(foodMenu).toHaveStyle({ maxHeight: '70vh', maxWidth: '600px', width: '100%' })
+    expect(foodMenu).toHaveClass('team-media-frame', 'team-buvette-menu')
   })
 })

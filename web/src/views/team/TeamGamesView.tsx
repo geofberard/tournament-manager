@@ -37,10 +37,10 @@ export const TeamGamesView = ({ currentTeam }: TeamGamesViewProps) => {
     Array.from(game.contestants).some((team) => team.id === currentTeam.id),
   )
   const teamPhaseIds = new Set(teamGames.map((game) => game.phase.id))
-  const phaseGames = games.filter((game) => teamPhaseIds.has(game.phase.id))
-  const displayedGames = showOnlyTeamGames
-    ? phaseGames.filter((game) => teamGames.includes(game) || game.referee?.id === currentTeam.id)
-    : phaseGames
+  const displayedGames = games.filter((game) =>
+    game.referee?.id === currentTeam.id
+    || (showOnlyTeamGames ? teamGames.includes(game) : teamPhaseIds.has(game.phase.id)),
+  )
   const displayedStatus = (game: (typeof games)[number]) => getDisplayedGameStatus(game, games)
   const teamOngoingRefereeGames = games.filter((game) =>
     game.referee?.id === currentTeam.id && displayedStatus(game) === 'in_progress',

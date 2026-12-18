@@ -1,0 +1,279 @@
+@font-face {
+  font-family: 'Team Home Montserrat';
+  src: url('../../assets/fonts/montserrat-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.team-home {
+  display: grid;
+  gap: 9px;
+  max-width: 580px;
+  margin-inline: auto;
+  color: #211d15;
+  font-family: 'Team Home Montserrat', sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.team-home p,
+.team-home h1,
+.team-home h2 {
+  margin: 0;
+}
+
+.team-home__hero {
+  isolation: isolate;
+  position: relative;
+  min-height: 178px;
+  padding: 18px 14px 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #151515;
+  color: #fff;
+}
+
+.team-home__poster {
+  position: absolute;
+  z-index: -1;
+  right: -78px;
+  bottom: -12px;
+  width: 222px;
+  transform: rotate(-8deg);
+}
+
+.team-home__tournament {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.team-home__hero h1 {
+  margin-block: 4px 8px;
+  font: 400 clamp(2.375rem, 12vw, 3rem) / 1.04 Anton, sans-serif;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+}
+
+.team-home__team {
+  width: fit-content;
+  max-width: 65%;
+  color: #ffe7ab;
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.team-home__appointment {
+  border: 1px solid #ded5bb;
+  border-inline-start: 4px solid #e6b948;
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 11px 3px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.team-home__appointment-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+
+.team-home__appointment h2 {
+  font-size: 1.0625rem;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+}
+
+.team-home__status {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #fff0c7;
+  color: #634914;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.team-home__status--live {
+  background: #def0dc;
+  color: #254826;
+}
+
+.team-home__location {
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.team-home__appointment-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.team-home .team-home__action {
+  gap: 7px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 800;
+}
+
+.team-home .team-home__action--live {
+  margin-block: 5px;
+  background: #21201d;
+  color: #fff4d8;
+}
+
+.team-home__practical {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.team-home .team-home__shortcut {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  justify-items: start;
+  min-width: 0;
+  min-height: 109px;
+  padding: 10px;
+  gap: 8px;
+  border-radius: 12px;
+  text-align: start;
+  font-family: inherit;
+  line-height: 1.25;
+}
+
+.team-home__shortcut-copy {
+  grid-column: 1 / -1;
+  align-self: end;
+}
+
+.team-home__shortcut-copy strong {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.team-home__shortcut-copy > span {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.team-home .team-home__shortcut--buvette {
+  background: #f3cb68;
+}
+
+.team-home .team-home__shortcut--plan {
+  background: #e8e4d7;
+}
+
+.team-home .team-home__shortcut--results {
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto;
+  align-items: center;
+  min-height: 54px;
+  border: 1px solid #dedbd2;
+  background: #fff;
+}
+
+.team-home__shortcut--results .team-home__shortcut-copy {
+  grid-column: auto;
+  align-self: center;
+}
+
+.team-home .team-home__shortcut-icon {
+  width: 21px;
+  height: 21px;
+}
+
+.team-home .team-home__arrow {
+  grid-column: -2 / -1;
+  grid-row: 1;
+  width: 17px;
+  height: 17px;
+}
+
+.team-home :is(.team-home__shortcut, .team-home__action):hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.team-home :is(.team-home__shortcut, .team-home__action).Mui-focusVisible {
+  outline: 2px solid #211d15;
+  outline-offset: 2px;
+}
+
+@media (max-width: 899px) and (max-height: 660px) {
+  .team-home {
+    gap: 7px;
+  }
+
+  .team-home__hero {
+    min-height: 132px;
+    padding-block: 10px;
+  }
+
+  .team-home__hero h1 {
+    font-size: 2.125rem;
+  }
+
+  .team-home__poster {
+    width: 194px;
+    right: -63px;
+  }
+
+  .team-home .team-home__shortcut:not(.team-home__shortcut--results) {
+    min-height: 88px;
+    padding: 8px;
+    gap: 5px;
+  }
+
+  .team-home .team-home__action--live {
+    margin-block: 3px;
+  }
+}
+
+@media (min-width: 900px) {
+  .team-home {
+    max-width: none;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .team-home__hero {
+    grid-row: span 3;
+    padding: 28px;
+  }
+
+  .team-home__hero h1 {
+    margin-block-start: 12px;
+    font-size: clamp(4rem, 7vw, 6rem);
+  }
+
+  .team-home__poster {
+    right: -18%;
+    bottom: -5%;
+    width: min(76%, 430px);
+    mask-image: linear-gradient(90deg, transparent, #000 36%);
+  }
+
+  .team-home__appointment {
+    padding: 14px 14px 3px;
+  }
+
+  .team-home__practical {
+    gap: 12px;
+  }
+
+  .team-home .team-home__shortcut {
+    padding: 12px;
+  }
+}

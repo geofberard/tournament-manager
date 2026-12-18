@@ -1,14 +1,16 @@
 import { Box, useMediaQuery, useTheme } from '@mui/material'
 import { FloatingNavigation } from './FloatingNavigation'
-import { NavigationMenu } from './NavigationMenu'
+import { NavigationMenu, type NavigationMenuProps } from './NavigationMenu'
 import type { AppRoute } from '../../app/routes'
 
 type AppShellProps = {
   actionIcon?: React.ReactNode
   actionLabel: string
+  backgroundColor?: string
   children: React.ReactNode
   currentPath: string
   logoAlt?: string
+  logoLink?: NavigationMenuProps['logoLink']
   logoSrc?: string
   onActionClick: () => void
   onNavigate: (path: string) => void
@@ -20,9 +22,11 @@ type AppShellProps = {
 export const AppShell = ({
   actionIcon,
   actionLabel,
+  backgroundColor = 'background.default',
   children,
   currentPath,
   logoAlt,
+  logoLink,
   logoSrc,
   onActionClick,
   onNavigate,
@@ -35,7 +39,7 @@ export const AppShell = ({
   const contentMaxWidth = 1200
 
   return (
-    <Box sx={{ minHeight: '100vh', backgroundColor: 'background.default' }}>
+    <Box sx={{ minHeight: '100vh', backgroundColor }}>
       <Box
         component="header"
         sx={{
@@ -59,6 +63,7 @@ export const AppShell = ({
             onActionClick={onActionClick}
             logoSrc={logoSrc}
             logoAlt={logoAlt}
+            logoLink={logoLink}
           />
         </Box>
       </Box>

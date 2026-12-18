@@ -13,7 +13,7 @@ const isometricLabels = [
 ]
 const flatLabels = ['19.7%', '39.9%', '60.1%', '80.3%'].map(left => ({ left, top: '69%' }))
 
-export const CourtMap = () => {
+export const CourtMap = ({ className }: { className?: string }) => {
   const wantsMobile = !useMediaQuery(useTheme().breakpoints.up('md'))
   const [mobile, setMobile] = useState(wantsMobile)
 
@@ -37,7 +37,7 @@ export const CourtMap = () => {
 
   return (
     <div
-      className={mobile ? 'court-map court-map--vertical' : 'court-map'}
+      className={['court-map', mobile && 'court-map--vertical', className].filter(Boolean).join(' ')}
       role="img"
       aria-label="Plan des terrains"
       aria-description={`Gymnase Charles Mildé. Terrains 1 à 4 de ${mobile ? 'haut en bas' : 'gauche à droite'}.`}

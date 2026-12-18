@@ -1,6 +1,6 @@
 import { CircularProgress, Stack } from '@mui/material'
 import LogoutIcon from '@mui/icons-material/Logout'
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, matchPath, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import scufLogo from '../assets/scuf-logo.svg'
 import { AppShell } from '../components/shared/AppShell'
 import {
@@ -43,12 +43,14 @@ type TeamProtectedLayoutProps = {
 const TeamProtectedLayout = ({ currentTeam, onChangeTeam }: TeamProtectedLayoutProps) => {
   const location = useLocation()
   const navigate = useNavigate()
+  const isTeamHome = matchPath(TEAM_HOME_PATH, location.pathname) !== null
 
   const handleNavigate = (path: string) => navigate(path)
 
   return (
     <AppShell
       title="Espace équipe"
+      backgroundColor={isTeamHome ? '#f4f0e5' : '#f8f7f3'}
       subtitle={currentTeam.name}
       pages={teamRoutes}
       currentPath={location.pathname}
@@ -58,6 +60,7 @@ const TeamProtectedLayout = ({ currentTeam, onChangeTeam }: TeamProtectedLayoutP
       onActionClick={onChangeTeam}
       logoSrc={scufLogo}
       logoAlt="SCUF"
+      logoLink={{ to: TEAM_HOME_PATH, label: 'SCUF – Accueil de l’espace équipe' }}
     >
       <Outlet />
     </AppShell>
