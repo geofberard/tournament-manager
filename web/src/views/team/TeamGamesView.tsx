@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from 'react'
-import { Alert, CircularProgress, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
+import { Alert, Box, CircularProgress, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
+import { blue } from '@mui/material/colors'
 import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball'
 import { GameList } from '../../components/shared/GameList'
+import { PageTitle } from '../../components/shared/PageTitle'
 import { GameStatus } from '../../generated/api-client'
 import { useGames } from '../../hooks/useGames'
+import { usePersistedState } from '../../hooks/usePersistedState'
 import { sortGamesByPosition } from '../../services/gameOrdering'
 import { getDisplayedGameStatus } from '../../services/gameStatus'
 import type { Team } from '../../services/teamsService'
@@ -12,31 +14,24 @@ type TeamGamesViewProps = {
   currentTeam: Team
 }
 
-type GameSectionHeaderProps = {
-  description?: string
-  icon?: ReactNode
-  title: string
-}
+const teamGamesFilterStorageKey = 'team-games-show-only-team-games'
 
-const GameSectionHeader = ({ description, icon, title }: GameSectionHeaderProps) => (
-  <Stack spacing={0.5}>
-    <Stack direction="row" alignItems="center" gap={1}>
-      {icon}
-      <Typography variant="h3" color="primary" sx={{ fontWeight: 700 }}>
-        {title}
-      </Typography>
-    </Stack>
-    {description ? (
-      <Typography variant="body2" color="text.secondary">
-        {description}
-      </Typography>
-    ) : null}
+const GameSectionHeader = ({ title, color }: { title: string; color: string }) => (
+  <Stack direction="row" alignItems="center" gap={0.75}>
+    <Box aria-hidden="true" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: color }} />
+    <Typography component="h2" sx={{ fontSize: '1rem', fontWeight: 800 }}>
+      {title}
+    </Typography>
   </Stack>
 )
 
 export const TeamGamesView = ({ currentTeam }: TeamGamesViewProps) => {
   const { errorMessage: gamesErrorMessage, games, isLoading: isGamesLoading } = useGames()
-  const [showOnlyTeamGames, setShowOnlyTeamGames] = useState(false)
+  const [showOnlyTeamGames, setShowOnlyTeamGames] = usePersistedState(
+    teamGamesFilterStorageKey,
+    false,
+    (value) => value === true,
+  )
 
   const teamGames = games.filter((game) =>
     Array.from(game.contestants).some((team) => team.id === currentTeam.id),
@@ -50,11 +45,12 @@ export const TeamGamesView = ({ currentTeam }: TeamGamesViewProps) => {
   const teamOngoingRefereeGames = games.filter((game) =>
     game.referee?.id === currentTeam.id && displayedStatus(game) === 'in_progress',
   )
-  const ongoingGames = sortGamesByPosition(
-    displayedGames.filter((game) =>
+  const ongoingGames = [
+    ...teamOngoingRefereeGames,
+    ...sortGamesByPosition(displayedGames.filter((game) =>
       displayedStatus(game) === 'in_progress' && game.referee?.id !== currentTeam.id,
-    ),
-  )
+    )),
+  ]
   const upcomingGames = sortGamesByPosition(
     displayedGames.filter((game) => displayedStatus(game) === 'scheduled'),
   )
@@ -64,28 +60,29 @@ export const TeamGamesView = ({ currentTeam }: TeamGamesViewProps) => {
 
   return (
     <Stack spacing={3}>
-      <Stack
-        alignItems={{ xs: 'stretch', sm: 'center' }}
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        spacing={1.5}
-      >
-        <Typography variant="h1">Matchs</Typography>
-
-        {!isGamesLoading && !gamesErrorMessage ? (
+      <PageTitle
+        title="Matchs"
+        icon={<SportsVolleyballIcon />}
+        actions={!isGamesLoading && !gamesErrorMessage ? (
           <FormControlLabel
             control={(
               <Switch
                 checked={showOnlyTeamGames}
                 onChange={(event) => setShowOnlyTeamGames(event.target.checked)}
                 size="small"
+                color="secondary"
+                slotProps={{ input: { role: 'switch' } }}
               />
             )}
             label="Mes matchs"
-            sx={{ mr: 0 }}
+            sx={{
+              m: 0,
+              minHeight: 44,
+              '& .MuiFormControlLabel-label': { fontSize: '0.875rem', fontWeight: 700 },
+            }}
           />
         ) : null}
-      </Stack>
+      />
 
       {isGamesLoading ? (
         <Stack direction="row" justifyContent="center" sx={{ py: 3 }}>
@@ -99,31 +96,10 @@ export const TeamGamesView = ({ currentTeam }: TeamGamesViewProps) => {
         </Alert>
       ) : null}
 
-      {teamOngoingRefereeGames.length > 0 ? (<Stack spacing={2}>
-        <GameSectionHeader
-          description="Vos matchs à arbitrer sur le tournoi. Vous pouvez cliquer sur le bouton d'un match pour accéder à l'interface d'arbitrage."
-          icon={<SportsVolleyballIcon color="primary" />}
-          title="À arbitrer"
-        />
-        <GameList
-          emptyMessage="Aucun match à arbitrer n'est enregistré pour cette equipe."
-          errorMessage={gamesErrorMessage}
-          games={teamOngoingRefereeGames}
-          allGames={games}
-          isLoading={isGamesLoading}
-          currentTeam={currentTeam}
-        />
-      </Stack>
-      ) : null}
-
       {ongoingGames.length > 0 ? (
-        <Stack spacing={2}>
-          <GameSectionHeader
-            description="Les matchs en cours dans vos phases."
-            title="En cours"
-          />
+        <Stack spacing={1}>
+          <GameSectionHeader title="En cours" color={blue[700]} />
           <GameList
-            emptyMessage="Aucun match en cours n'est enregistré pour cette equipe."
             errorMessage={gamesErrorMessage}
             games={ongoingGames}
             allGames={games}
@@ -134,13 +110,9 @@ export const TeamGamesView = ({ currentTeam }: TeamGamesViewProps) => {
       ) : null}
 
       {upcomingGames.length > 0 ? (
-        <Stack spacing={2}>
-          <GameSectionHeader
-            description="Les prochains matchs dans vos phases."
-            title="À venir"
-          />
+        <Stack spacing={1}>
+          <GameSectionHeader title="À venir" color="secondary.dark" />
           <GameList
-            emptyMessage="Aucun match a venir n'est encore planifie pour cette equipe."
             errorMessage={gamesErrorMessage}
             games={upcomingGames}
             allGames={games}
@@ -151,17 +123,17 @@ export const TeamGamesView = ({ currentTeam }: TeamGamesViewProps) => {
         </Stack>
       ) : null}
 
-      {completedGames.length > 0 ? (<Stack spacing={2.5} sx={{ pt: 1 }}>
-        <GameSectionHeader title="Terminés" />
-        <GameList
-          emptyMessage="Aucun match termine pour cette equipe."
-          errorMessage={gamesErrorMessage}
-          games={completedGames}
-          allGames={games}
-          isLoading={isGamesLoading}
-          currentTeam={currentTeam}
-        />
-      </Stack>
+      {completedGames.length > 0 ? (
+        <Stack spacing={1}>
+          <GameSectionHeader title="Terminés" color="text.secondary" />
+          <GameList
+            errorMessage={gamesErrorMessage}
+            games={completedGames}
+            allGames={games}
+            isLoading={isGamesLoading}
+            currentTeam={currentTeam}
+          />
+        </Stack>
       ) : null}
     </Stack>
   )

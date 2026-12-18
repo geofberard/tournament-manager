@@ -1,3 +1,4 @@
+import { readBrowserStorage, removeBrowserStorage, writeBrowserStorage } from './browserStorage'
 import type { Team } from './teamsService'
 
 const CURRENT_TEAM_KEY = 'team'
@@ -37,27 +38,25 @@ const parseTeam = (value: string | null): Team | null => {
 }
 
 export const getCurrentTeam = (): Team | null => {
-  const storedTeam = parseTeam(window.localStorage.getItem(CURRENT_TEAM_KEY))
+  const storedTeam = readBrowserStorage<Team | null>(CURRENT_TEAM_KEY, null)
   if (storedTeam) {
     return storedTeam
   }
 
   const cookieTeam = parseTeam(readCookie(CURRENT_TEAM_KEY))
   if (cookieTeam) {
-    window.localStorage.setItem(CURRENT_TEAM_KEY, JSON.stringify(cookieTeam))
+    writeBrowserStorage(CURRENT_TEAM_KEY, cookieTeam)
   }
 
   return cookieTeam
 }
 
 export const setCurrentTeam = (team: Team) => {
-  const serializedTeam = JSON.stringify(team)
-
-  window.localStorage.setItem(CURRENT_TEAM_KEY, serializedTeam)
-  writeCookie(CURRENT_TEAM_KEY, serializedTeam, CURRENT_TEAM_LIFETIME_DAYS)
+  writeBrowserStorage(CURRENT_TEAM_KEY, team)
+  writeCookie(CURRENT_TEAM_KEY, JSON.stringify(team), CURRENT_TEAM_LIFETIME_DAYS)
 }
 
 export const clearCurrentTeam = () => {
-  window.localStorage.removeItem(CURRENT_TEAM_KEY)
+  removeBrowserStorage(CURRENT_TEAM_KEY)
   writeCookie(CURRENT_TEAM_KEY, null, -1)
 }

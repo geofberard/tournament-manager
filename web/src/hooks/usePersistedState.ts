@@ -1,23 +1,11 @@
 import { useEffect, useState } from 'react'
+import { readBrowserStorage, writeBrowserStorage } from '../services/browserStorage'
 
 export function usePersistedState<T>(key: string, initialValue: T, decode?: (value: unknown) => T) {
-  const [state, setState] = useState<T>(() => {
-    try {
-      const storedValue = localStorage.getItem(key)
-      if (storedValue === null) return initialValue
-      const value = JSON.parse(storedValue)
-      return decode ? decode(value) : value
-    } catch {
-      return initialValue
-    }
-  })
+  const [state, setState] = useState<T>(() => readBrowserStorage(key, initialValue, decode))
 
   useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(state))
-    } catch {
-      // Keep the in-memory state when browser storage is blocked or full.
-    }
+    writeBrowserStorage(key, state)
   }, [key, state])
 
   return [state, setState] as const

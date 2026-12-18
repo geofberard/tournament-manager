@@ -34,14 +34,14 @@ export const GameList = ({
   }
 
   return (
-    <Stack spacing={2}>
+    <Stack spacing={1}>
       {games.map((game) => (
         <GameCard
           key={game.id}
           game={game}
           currentTeam={currentTeam}
           displayedStatus={getDisplayedGameStatus(game, allGames)}
-          waitingGamesCount={showWaitingGamesCount ? countPendingGamesBefore(game, allGames) : undefined}
+          waitingGamesCount={showWaitingGamesCount && game.court ? countPendingGamesBefore(game, allGames) : undefined}
         />
       ))}
     </Stack>

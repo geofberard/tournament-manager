@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameCard } from './GameCard'
@@ -54,19 +54,34 @@ describe('GameCard', () => {
     navigateMock.mockClear()
   })
 
-  it('should render contestants, status, score and referee', () => {
+  it('should align each final score with its team and retain the court', () => {
     // WHEN
     renderCard(baseGame)
 
     // THEN
-    expect(screen.getByText('Aigles')).toBeInTheDocument()
-    expect(screen.getByText('Tigres')).toBeInTheDocument()
+    const [firstTeam, secondTeam] = screen.getAllByRole('listitem')
+    expect(within(firstTeam).getByText('Aigles')).toBeInTheDocument()
+    expect(within(firstTeam).getByText('21')).toBeInTheDocument()
+    expect(within(secondTeam).getByText('Tigres')).toBeInTheDocument()
+    expect(within(secondTeam).getByText('18')).toBeInTheDocument()
     expect(screen.getByText('Brassage')).toBeInTheDocument()
-    expect(screen.getByText('Terminé')).toBeInTheDocument()
-    expect(screen.getByText('21 - 18')).toBeInTheDocument()
-    // Court and referee are not rendered for completed games
-    expect(screen.queryByText('Central')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Phases parentes' })).not.toBeInTheDocument()
+    expect(screen.getByText('Central')).toBeInTheDocument()
     expect(screen.queryByText(/Arbitre/)).not.toBeInTheDocument()
+  })
+
+  it('should show all parent phases in order and the match phase separately', () => {
+    const root = { id: 'phase-finale', name: 'Phase finale', order: 1 }
+    const bracket = { id: 'consolante', name: 'Consolante', order: 1 }
+    const phase = { id: 'demi-finale', name: 'Demi-finale', order: 1 }
+
+    renderCard({ ...baseGame, phase, phasePath: [root, bracket, phase] })
+
+    const parents = screen.getByRole('list', { name: 'Phases parentes' })
+    expect(within(parents).getAllByRole('listitem').map((item) => item.textContent))
+      .toEqual(['Phase finale', '›Consolante'])
+    expect(within(parents).queryByText('Demi-finale')).not.toBeInTheDocument()
+    expect(screen.getByText('Demi-finale')).toBeInTheDocument()
   })
 
   it('should render the court without a fallback time when no time is planned', () => {
@@ -88,7 +103,8 @@ describe('GameCard', () => {
       status: GameStatus.Scheduled,
     }, 'scheduled', 2)
 
-    expect(screen.getByText('Attente : 2 matchs')).toBeInTheDocument()
+    expect(screen.getByText('2 matchs d’attente')).toBeInTheDocument()
+    expect(screen.getByText('Arb. Pantheres')).toBeInTheDocument()
   })
 
   it('should omit the referee block when no referee is provided', () => {
@@ -114,8 +130,8 @@ describe('GameCard', () => {
     })
 
     // THEN
-    expect(screen.getByText('21 - -')).toBeInTheDocument()
-    expect(screen.queryByTestId('EmojiEventsIcon')).not.toBeInTheDocument()
+    expect(within(screen.getAllByRole('listitem')[1]).getByText('–')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Vainqueur' })).not.toBeInTheDocument()
   })
 
   it('should highlight the winner of a completed game', () => {
@@ -123,8 +139,7 @@ describe('GameCard', () => {
     renderCard(baseGame)
 
     // THEN
-    expect(screen.getAllByTestId('EmojiEventsIcon')).toHaveLength(1)
-    expect(screen.getByText('Aigles').parentElement).toContainElement(screen.getByTestId('EmojiEventsIcon'))
+    expect(within(screen.getAllByRole('listitem')[0]).getByRole('img', { name: 'Vainqueur' })).toBeInTheDocument()
   })
 
   it('should render the planned time', () => {
@@ -135,7 +150,7 @@ describe('GameCard', () => {
     expect(screen.getByText('18:30')).toBeInTheDocument()
   })
 
-  it('should render the arbitration action next to the alert and navigate on click', () => {
+  it('should open arbitration when the referee label in the action row is clicked', () => {
     renderCard({
       ...baseGame,
       id: 'game-2',
@@ -144,12 +159,8 @@ describe('GameCard', () => {
       referee: { id: 'team-1', name: 'Aigles' },
     }, 'in_progress')
 
-    const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent('Votre équipe arbitre ce match')
-    const button = screen.getByRole('button', { name: "Accéder à l'arbitrage" })
-    expect(alert).not.toContainElement(button)
-
-    fireEvent.click(button)
+    const button = screen.getByRole('button', { name: 'Ouvrir l’arbitrage', description: 'Arb. Aigles' })
+    fireEvent.click(within(button).getByText('Arb. Aigles'))
 
     expect(navigateMock).toHaveBeenCalledWith(
       TEAM_REFEREE_GAME_PATH.replace(':id', 'game-2'),
@@ -163,7 +174,7 @@ describe('GameCard', () => {
       time: new Date('2020-05-01T18:30:00Z'),
     }, 'in_progress')
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Vous serez arbitré par Pantheres')
+    expect(screen.getByText('Arb. Pantheres')).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
@@ -178,7 +189,7 @@ describe('GameCard', () => {
       ]),
     }, 'in_progress')
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Arbitre : Pantheres')
+    expect(screen.getByText('Arb. Pantheres')).toBeInTheDocument()
   })
 
   it('should render a score action when teams must referee themselves', () => {
@@ -190,8 +201,9 @@ describe('GameCard', () => {
       time: new Date('2020-05-01T18:30:00Z'),
     }, 'in_progress')
 
-    expect(screen.getByRole('alert')).toHaveTextContent("Les équipes doivent s'auto-arbitrer")
-    const button = screen.getByRole('button', { name: 'Saisir le score' })
+    expect(screen.queryByText('21')).not.toBeInTheDocument()
+    expect(screen.queryByText('18')).not.toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Saisir le score', description: 'Auto-arbitrage' })
 
     fireEvent.click(button)
 
@@ -206,9 +218,10 @@ describe('GameCard', () => {
       referee: undefined,
       status: GameStatus.Scheduled,
       time: new Date('2099-05-01T18:30:00Z'),
-    })
+    }, 'scheduled', 1)
 
-    expect(screen.getByRole('alert')).toHaveTextContent("Les équipes doivent s'auto-arbitrer")
+    expect(screen.getByText('1 match d’attente')).toBeInTheDocument()
+    expect(screen.getByText('Auto-arbitrage')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Saisir le score' })).not.toBeInTheDocument()
   })
 
@@ -234,7 +247,7 @@ describe('GameCard', () => {
     })
 
     expect(
-      screen.queryByRole('button', { name: /Accéder à l'arbitrage|Continuer l'arbitrage/ }),
+      screen.queryByRole('button', { name: 'Ouvrir l’arbitrage' }),
     ).not.toBeInTheDocument()
   })
 
@@ -245,7 +258,7 @@ describe('GameCard', () => {
     })
 
     expect(
-      screen.queryByRole('button', { name: /Accéder à l'arbitrage|Continuer l'arbitrage/ }),
+      screen.queryByRole('button', { name: 'Ouvrir l’arbitrage' }),
     ).not.toBeInTheDocument()
   })
 })

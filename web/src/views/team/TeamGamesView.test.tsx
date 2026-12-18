@@ -12,9 +12,18 @@ vi.mock('../../hooks/useGames', () => ({
 
 const useGamesMock = vi.mocked(useGamesModule.useGames)
 
+const renderTeamGames = () => render(
+  <ThemeProvider theme={createTheme()}>
+    <MemoryRouter>
+      <TeamGamesView currentTeam={{ id: 'team-2', name: 'Tigres' }} />
+    </MemoryRouter>
+  </ThemeProvider>,
+)
+
 describe('TeamGamesView', () => {
   afterEach(() => {
     cleanup()
+    localStorage.clear()
   })
 
   it('should render every game from the phases in which the team participates', () => {
@@ -72,30 +81,34 @@ describe('TeamGamesView', () => {
           status: GameStatus.Scheduled,
           contestants: new Set([{ id: 'team-5', name: 'Ours' }]),
         },
+        {
+          id: 'game-refereed-in-other-phase',
+          position: 1,
+          phase: { id: 'phase-2', name: 'Finale', order: 2, type: 'POOL' },
+          court: 'Terrain 3',
+          status: GameStatus.Scheduled,
+          contestants: new Set([{ id: 'team-8', name: 'Pumas' }]),
+          referee: { id: 'team-2', name: 'Tigres' },
+        },
       ] as Game[],
       isLoading: false,
     })
 
     // WHEN
-    render(
-      <ThemeProvider theme={createTheme()}>
-        <MemoryRouter>
-          <TeamGamesView currentTeam={{ id: 'team-2', name: 'Tigres' }} />
-        </MemoryRouter>
-      </ThemeProvider>,
-    )
+    renderTeamGames()
 
     // THEN
     expect(screen.getByRole('heading', { name: 'Matchs' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'À venir' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Terminés' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
+      .toEqual(['En cours', 'À venir', 'Terminés'])
     expect(screen.getByText('Panthères')).toBeInTheDocument()
     expect(screen.getByText('Lynx')).toBeInTheDocument()
+    expect(screen.getByText('Pumas')).toBeInTheDocument()
     expect(screen.queryByText('Ours')).not.toBeInTheDocument()
-    expect(screen.getByText('Attente : 1 match')).toBeInTheDocument()
+    expect(screen.getByText('1 match d’attente')).toBeInTheDocument()
   })
 
-  it('should filter the list to games played or refereed by the team', () => {
+  it('should filter to games played or refereed by the team and restore both switch states', () => {
     useGamesMock.mockReturnValue({
       errorMessage: null,
       games: [
@@ -131,21 +144,29 @@ describe('TeamGamesView', () => {
       isLoading: false,
     })
 
-    render(
-      <ThemeProvider theme={createTheme()}>
-        <MemoryRouter>
-          <TeamGamesView currentTeam={{ id: 'team-2', name: 'Tigres' }} />
-        </MemoryRouter>
-      </ThemeProvider>,
-    )
+    const firstView = renderTeamGames()
 
     expect(screen.getByText('Lynx')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByLabelText('Mes matchs'))
+    const filter = screen.getByRole('switch', { name: 'Mes matchs' })
+    expect(filter).not.toBeChecked()
+    fireEvent.click(filter)
 
     expect(screen.queryByText('Lynx')).not.toBeInTheDocument()
     expect(screen.getByText('Panthères')).toBeInTheDocument()
     expect(screen.getByText('Lions')).toBeInTheDocument()
-    expect(screen.getByLabelText('Mes matchs')).toBeChecked()
+    expect(filter).toBeChecked()
+
+    firstView.unmount()
+    const restoredView = renderTeamGames()
+    const restoredFilter = screen.getByRole('switch', { name: 'Mes matchs' })
+    expect(restoredFilter).toBeChecked()
+    expect(screen.queryByText('Lynx')).not.toBeInTheDocument()
+
+    fireEvent.click(restoredFilter)
+    restoredView.unmount()
+    renderTeamGames()
+    expect(screen.getByRole('switch', { name: 'Mes matchs' })).not.toBeChecked()
+    expect(screen.getByText('Lynx')).toBeInTheDocument()
   })
 })
