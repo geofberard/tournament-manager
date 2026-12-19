@@ -11,7 +11,7 @@ const renderCounter = (game: Game) =>
     <ThemeProvider theme={createTheme()}>
       <MemoryRouter initialEntries={['/']}>
         <AlertProvider>
-          <GameCounter game={game} />
+          <GameCounter game={game} matchDetails={null} renderHeader={(fullscreenAction) => fullscreenAction} />
         </AlertProvider>
       </MemoryRouter>
     </ThemeProvider>,
@@ -44,40 +44,26 @@ describe('GameCounter', () => {
   it('should render contestants and initial scores', async () => {
     renderCounter(game)
 
-    await waitFor(() => expect(screen.getByText('2')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Score de Aigles' })).toHaveValue('2'))
     expect(screen.getByText('Aigles')).toBeInTheDocument()
     expect(screen.getByText('Tigres')).toBeInTheDocument()
-    expect(screen.getByText('5')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Score de Tigres' })).toHaveValue('5')
   })
 
   it('should increment the team score when the plus button is clicked', async () => {
     renderCounter(game)
 
-    await waitFor(() => expect(screen.getByText('2')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Score de Aigles' })).toHaveValue('2'))
 
-    fireEvent.click(screen.getAllByRole('button', { name: '+' })[0])
+    fireEvent.click(screen.getByRole('button', { name: /ajouter un point à aigles/i }))
 
-    await waitFor(() => expect(screen.getByText('3')).toBeInTheDocument())
-  })
-
-  it('should switch the order of teams when clicking the switch sides button', async () => {
-    renderCounter(game)
-
-    await waitFor(() => expect(screen.getByText('Aigles')).toBeInTheDocument())
-
-    const beforeSwitch = document.body.innerHTML
-    expect(beforeSwitch.indexOf('Aigles')).toBeLessThan(beforeSwitch.indexOf('Tigres'))
-
-    fireEvent.click(screen.getByRole('button', { name: /changer de côté/i }))
-
-    const afterSwitch = document.body.innerHTML
-    expect(afterSwitch.indexOf('Aigles')).toBeGreaterThan(afterSwitch.indexOf('Tigres'))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Score de Aigles' })).toHaveValue('3'))
   })
 
   it('should render the fullscreen mode button', async () => {
     renderCounter(game)
 
-    expect(screen.getByRole('button', { name: /mode plein écran/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^plein écran$/i })).toBeInTheDocument()
   })
 
   it('should switch to fullscreen scoreboard mode and return on close', async () => {
@@ -85,7 +71,7 @@ describe('GameCounter', () => {
 
     expect(screen.queryByTestId('fullscreen-scoreboard')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /mode plein écran/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^plein écran$/i }))
 
     expect(screen.getByTestId('fullscreen-scoreboard')).toBeInTheDocument()
     expect(screen.getByTestId('score-team-1')).toHaveTextContent('2')
@@ -96,10 +82,19 @@ describe('GameCounter', () => {
     expect(screen.queryByTestId('fullscreen-scoreboard')).not.toBeInTheDocument()
   })
 
+  it('should show a directly entered score in scorekeeper mode', () => {
+    renderCounter(game)
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Score de Aigles' }), { target: { value: '21' } })
+    fireEvent.click(screen.getByRole('button', { name: /^plein écran$/i }))
+
+    expect(screen.getByTestId('score-team-1')).toHaveTextContent('21')
+  })
+
   it('should update the score when tapping a team block in fullscreen mode', async () => {
     renderCounter(game)
 
-    fireEvent.click(screen.getByRole('button', { name: /mode plein écran/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^plein écran$/i }))
     fireEvent.click(screen.getByRole('button', { name: /ajouter un point à aigles/i }))
 
     await waitFor(() => expect(screen.getByTestId('score-team-1')).toHaveTextContent('3'))
@@ -113,7 +108,7 @@ describe('GameCounter', () => {
   it('should switch sides from the fullscreen scoreboard', async () => {
     renderCounter(game)
 
-    fireEvent.click(screen.getByRole('button', { name: /mode plein écran/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^plein écran$/i }))
 
     const blockOrder = () =>
       screen.getAllByTestId(/^scoreboard-block-/).map((block) => block.dataset.testid)
@@ -125,12 +120,17 @@ describe('GameCounter', () => {
     await waitFor(() =>
       expect(blockOrder()).toEqual(['scoreboard-block-team-2', 'scoreboard-block-team-1']),
     )
+
+    fireEvent.click(screen.getByRole('button', { name: /quitter le mode plein écran/i }))
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
+      .toEqual(['Aigles', 'Tigres'])
   })
 
   it('should close the fullscreen scoreboard when native fullscreen is exited', async () => {
     renderCounter(game)
 
-    fireEvent.click(screen.getByRole('button', { name: /mode plein écran/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^plein écran$/i }))
     expect(screen.getByTestId('fullscreen-scoreboard')).toBeInTheDocument()
 
     fireEvent(document, new Event('fullscreenchange'))

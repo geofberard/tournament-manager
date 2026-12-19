@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -10,8 +11,12 @@ vi.mock('../../hooks/useGame', () => ({
 }))
 
 vi.mock('../../components/shared/GameCounter', () => ({
-  GameCounter: ({ game }: { game: Game }) => (
-    <div data-testid="game-counter">GameCounter:{game.id}</div>
+  GameCounter: ({ game, matchDetails, renderHeader }: { game: Game; matchDetails: ReactNode; renderHeader: (action: ReactNode) => ReactNode }) => (
+    <>
+      {renderHeader(<button>Plein écran</button>)}
+      {matchDetails}
+      <div data-testid="game-counter">GameCounter:{game.id}</div>
+    </>
   ),
 }))
 
@@ -82,12 +87,13 @@ describe('TeamRefereeGameView', () => {
     expect(screen.getByText('Liste des matchs')).toBeInTheDocument()
   })
 
-  it('should render the contestants in the heading separated by VS', () => {
+  it('should render the referee page heading', () => {
     useGameMock.mockReturnValue({ game: baseGame, isLoading: false, errorMessage: null })
 
     renderWithRoute('/team/referee/game/game-1', '/team/referee/game/:id')
 
-    expect(screen.getByRole('heading', { name: 'Tigres VS Lions' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Arbitrage' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Plein écran' })).toBeInTheDocument()
   })
 
   it('should render the court chip', () => {
@@ -113,6 +119,23 @@ describe('TeamRefereeGameView', () => {
     renderWithRoute('/team/referee/game/game-1', '/team/referee/game/:id')
 
     expect(screen.getByText('Phase Finale')).toBeInTheDocument()
+  })
+
+  it('should show the parent phases above the current phase', () => {
+    const game: Game = {
+      ...baseGame,
+      phasePath: [
+        { ...baseGame.phase, id: 'root', name: 'Élimination' },
+        { ...baseGame.phase, id: 'bracket', name: 'Consolante' },
+        baseGame.phase,
+      ],
+    }
+    useGameMock.mockReturnValue({ game, isLoading: false, errorMessage: null })
+
+    renderWithRoute('/team/referee/game/game-1', '/team/referee/game/:id')
+
+    expect(screen.getByText('Élimination › Consolante')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Phase Finale' })).toBeInTheDocument()
   })
 
   it('should render a fallback phase chip when phase is missing', () => {
