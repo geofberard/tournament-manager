@@ -146,7 +146,7 @@ export const FullscreenScoreboard = ({
                 onClick={() => onChangeScore(team.id, 1)}
                 sx={{ position: 'absolute', inset: 0 }}
               />
-              
+
               <Box
                 sx={{
                   position: 'relative',
@@ -210,7 +210,11 @@ export const FullscreenScoreboard = ({
                     display: 'flex',
                     alignItems: 'center',
                     fontWeight: 900,
-                    fontSize: { xs: '6rem', sm: '8rem', md: '10rem' },
+                    fontSize: {
+                      xs: 'min(6rem, 24dvh)',
+                      sm: 'min(8rem, 24dvh)',
+                      md: 'min(10rem, 24dvh)',
+                    },
                     lineHeight: 1,
                     fontVariantNumeric: 'tabular-nums',
                   }}

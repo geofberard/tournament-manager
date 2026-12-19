@@ -13,9 +13,9 @@ export const AdminCreateFab = ({ disabled = false, label, onClick }: AdminCreate
       <Box
         component="span"
         sx={{
-          bottom: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 'calc(24px + env(safe-area-inset-bottom))' },
+          bottom: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 24 },
           position: 'fixed',
-          right: { xs: 'calc(16px + env(safe-area-inset-right))', sm: 'calc(24px + env(safe-area-inset-right))' },
+          right: { xs: 16, sm: 24 },
           zIndex: (theme) => theme.zIndex.speedDial,
         }}
       >
