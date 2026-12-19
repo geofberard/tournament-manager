@@ -1,42 +1,31 @@
-import { Button } from "@mui/material";
-import AddIcon from '@mui/icons-material/Add';
-import RemoveIcon from '@mui/icons-material/Remove';
-import type { Theme } from "@mui/material/styles";
+import { Button } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import RemoveIcon from '@mui/icons-material/Remove'
 
 type CounterButtonProps = {
-  action: "add" | "remove"
+  action: 'add' | 'remove'
+  label: string
+  disabled?: boolean
   onClick: () => void
 }
 
-export const CounterButton = ({action, onClick}: CounterButtonProps) => {
-
-  const sxButton = {
-    borderRadius: '50%',
-    fontWeight: (theme: Theme) => theme.typography.h1.fontWeight,
-    fontSize: (theme: Theme) => theme.typography.h1.fontSize,
-    width: action === "add" ? 80 : 40,
-    height: action === "add" ? 80 : 65,
-    backgroundColor: (theme: Theme) => action === "add"
-      ? theme.palette.success.main
-      : theme.palette.error.main,
-    color: (theme: Theme) => action === "add"
-      ? theme.palette.success.contrastText
-      : theme.palette.error.contrastText,
-    '&:hover': {
-      backgroundColor: (theme: Theme) => action === "add"
-        ? theme.palette.success.dark
-        : theme.palette.error.dark,
-    },
-  }
+export const CounterButton = ({ action, label, disabled, onClick }: CounterButtonProps) => {
+  const isAdd = action === 'add'
 
   return (
     <Button
-      sx={sxButton}
+      disabled={disabled}
       onClick={onClick}
-      aria-label={action === "add" ? "+" : "-"}
-      title={action === "add" ? "Ajouter" : "Retirer"}
+      aria-label={label}
+      sx={{
+        minWidth: 44,
+        minHeight: 44,
+        p: 0,
+        borderRadius: 2,
+        '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'secondary.dark', outlineOffset: -2 },
+      }}
     >
-      {action === "add" ? <AddIcon /> : <RemoveIcon />}
+      {isAdd ? <AddIcon /> : <RemoveIcon />}
     </Button>
-  );
+  )
 }

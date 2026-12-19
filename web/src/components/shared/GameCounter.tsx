@@ -1,22 +1,24 @@
-import { useEffect, useState } from "react"
-import { Box, Stack, Button, Typography } from "@mui/material"
-import SwapHorizIcon from "@mui/icons-material/SwapHoriz"
+import { useEffect, useState, type ReactNode } from 'react'
+import { Stack, Button, Paper } from '@mui/material'
 import SaveIcon from '@mui/icons-material/Save'
-import FullscreenIcon from '@mui/icons-material/Fullscreen'
-import { type Game, type Team } from "../../services/apiClient"
+import ScoreboardOutlinedIcon from '@mui/icons-material/ScoreboardOutlined'
+import type { Game } from '../../services/apiClient'
 import { CounterBox } from "./CounterBox"
 import { FullscreenScoreboard } from "./FullscreenScoreboard"
 import { usePersistedState } from "../../hooks/usePersistedState"
-import type { Theme } from "@mui/material/styles"
 import { upsertGameScore } from '../../services/gamesService'
 import { useNavigate } from "react-router-dom"
 import { useAlert } from '../../hooks/useAlert'
 
 type GameCounterProps = {
   game: Game
+  matchDetails: ReactNode
+  renderHeader: (fullscreenAction: ReactNode) => ReactNode
 }
 
-export const GameCounter = ({ game }: GameCounterProps) => {
+const MAX_SCORE = 2_147_483_647
+
+export const GameCounter = ({ game, matchDetails, renderHeader }: GameCounterProps) => {
   const [scores, setScores] = usePersistedState<Record<string, number>>(
     `tournament-game-${game.id}-scores`, 
     game?.score?.pointsByTeam ?? {}
@@ -67,14 +69,15 @@ export const GameCounter = ({ game }: GameCounterProps) => {
   const { showAlert } = useAlert();
   const contestants = Array.from(game?.contestants ?? [])
 
-  const updateScore = (teamId: string, delta: number) => {
-    const current = scores[teamId] ?? 0
-    const next = Math.max(0, current + delta)
+  const setTeamScore = (teamId: string, score: number) => {
+    setScores((current) => ({ ...current, [teamId]: Math.min(score, MAX_SCORE) }))
+  }
 
-    setScores({
-      ...scores,
-      [teamId]: next,
-    })
+  const updateScore = (teamId: string, delta: number) => {
+    setScores((current) => ({
+      ...current,
+      [teamId]: Math.min(MAX_SCORE, Math.max(0, (current[teamId] ?? 0) + delta)),
+    }))
 
     if (delta > 0) {
       setLastTeamPoint(teamId)
@@ -90,7 +93,8 @@ export const GameCounter = ({ game }: GameCounterProps) => {
 
   const handleSaveScores = async () => {
     try {
-      await upsertGameScore(game.id, scores)
+      const pointsByTeam = Object.fromEntries(contestants.map((team) => [team.id, scores[team.id] ?? 0]))
+      await upsertGameScore(game.id, pointsByTeam)
       showAlert('Score enregistré avec succes', 'success');
       navigate('/team/games', {
         replace: true,
@@ -100,8 +104,6 @@ export const GameCounter = ({ game }: GameCounterProps) => {
       showAlert('Une erreur est survenue lors de la sauvegarde du score.', 'error');
     }
   }
-
-  const orderedContestants = switchSides ? contestants.toReversed() : contestants
 
   return (
     <>
@@ -117,85 +119,55 @@ export const GameCounter = ({ game }: GameCounterProps) => {
         />
       ) : null}
 
-      <Stack spacing={2}>
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "stretch", sm: "center" }}
-          spacing={1}
-          sx={{ border: '1px solid #ccc', borderRadius: 2, p: 1 }}
+      {renderHeader(
+        <Button
+          variant="outlined"
+          startIcon={<ScoreboardOutlinedIcon sx={{ color: 'secondary.dark' }} />}
+          title="Afficher le tableau des scores"
+          onClick={handleEnterFullscreen}
+          sx={{
+            minHeight: 44,
+            px: 1.25,
+            borderRadius: 2.5,
+            bgcolor: 'background.paper',
+            textTransform: 'none',
+            fontWeight: 700,
+            whiteSpace: 'nowrap',
+          }}
         >
-          <Typography
-            sx={{
-              fontWeight: 500,
-              fontSize: "0.875rem",
-              fontFamily: (t: Theme) => t.typography.fontFamily,
-              flex: 1,
-            }}
-          >
-            Renseignez les scores pour chaque équipe. Cliquez sur "Valider le score" une fois le match terminé.
-          </Typography>
-          <Stack
-            display={{xs: "none", sm: "flex"}}
-            alignItems="center"
-            flexWrap="wrap"
-            spacing={1}
-          >
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<SwapHorizIcon />}
-              onClick={handleSwitchSides}
-              sx={{ textTransform: "none" }}
-            >
-              changer de côté
-            </Button>
-          </Stack>
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<FullscreenIcon />}
-            onClick={handleEnterFullscreen}
-            sx={{ textTransform: "none" }}
-          >
-            Mode plein écran
-          </Button>
-        </Stack>
+          Plein écran
+        </Button>,
+      )}
 
-        <Stack
-          spacing={2}
-          direction={{ xs: "column", sm: "row" }}
-          flexWrap="wrap"
-          alignItems="stretch"
+      <Stack gap={{ xs: 1.25, sm: 1.5 }}>
+        <Paper
+          variant="outlined"
+          sx={{ borderRadius: 3, overflow: 'hidden' }}
         >
-          {orderedContestants.map((team: Team) => (
-            <Box key={team.id} sx={{ flex: 1, minWidth: { xs: "100%", sm: 280 } }}>
+          {matchDetails}
+          <Stack component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+            {contestants.map((team) => (
               <CounterBox
+                key={team.id}
                 team={team}
                 score={scores[team.id] ?? 0}
                 highlight={lastTeamPoint === team.id}
                 onChangeScore={updateScore}
+                onSetScore={setTeamScore}
               />
-            </Box>
-          ))}
-        </Stack>
+            ))}
+          </Stack>
+        </Paper>
 
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="flex-end"
-          flexWrap="wrap"
-          spacing={1}
+        <Button
+          variant="contained"
+          disableElevation
+          startIcon={<SaveIcon color="secondary" />}
+          onClick={handleSaveScores}
+          sx={{ minHeight: 48, borderRadius: 999, textTransform: 'none', fontWeight: 800 }}
         >
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<SaveIcon />}
-            onClick={handleSaveScores}
-          >
-            Valider le score
-          </Button>
-        </Stack>
+          Valider le score
+        </Button>
       </Stack>
     </>
   )

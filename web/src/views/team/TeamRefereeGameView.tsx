@@ -1,77 +1,69 @@
-import { Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material'
+import { CircularProgress, Stack, Typography } from '@mui/material'
+import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined'
+import RoomOutlinedIcon from '@mui/icons-material/RoomOutlined'
+import SportsVolleyballOutlinedIcon from '@mui/icons-material/SportsVolleyballOutlined'
 import { Navigate, useParams } from 'react-router-dom'
-import { useGame } from '../../hooks/useGame'
 import { GameCounter } from '../../components/shared/GameCounter'
-import type { Game } from '../../services/gamesService'
-import type { Team } from '../../services/teamsService'
-import type { Theme } from "@mui/material/styles";
-import RoomOutlinedIcon from '@mui/icons-material/RoomOutlined';
-import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
-import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
-
-const formatContestants = (game: Game) =>
-  Array.from(game?.contestants || [])
-    .map((team: Team) => team?.name)
-    .join(' VS ')
-
-const timeFormatter = new Intl.DateTimeFormat('fr-FR', {
-  hour: '2-digit',
-  minute: '2-digit',
-})
+import { PageTitle } from '../../components/shared/PageTitle'
+import { useGame } from '../../hooks/useGame'
+import { formatGameTime } from '../../services/courtSchedule'
 
 export const TeamRefereeGameView = () => {
   const { id } = useParams<{ id?: string }>()
   const { game, isLoading } = useGame(id) ?? { game: null, isLoading: false }
 
-  // If no ID is provided, redirect to the list of games
-  if (!id || !isLoading && !game) {
+  if (!id || (!isLoading && !game)) {
     return <Navigate to="/team/games" replace />
   }
 
-  const sxHeader = {
-    backgroundColor: (theme: Theme) => `${theme.palette.primary.dark}`,
-    color: (theme: Theme) => `${theme.palette.primary.contrastText}`,
-    p: 2,
-    borderRadius: 1
-  }
-
-  const sxChip = {
-    backgroundColor: (theme: Theme) => `${theme.palette.primary.contrastText}`,
-    color: (theme: Theme) => `${theme.palette.primary.main}`,
-  }
+  const parentPhases = game?.phasePath?.filter((phase) => phase.id !== game.phase?.id) ?? []
 
   return (
-    <Stack>
-      {isLoading
-        ? (<CircularProgress />)
-        : (
-          <Stack spacing={3}>
-            <Stack spacing={3} sx={sxHeader}>
-              <Typography variant="h2" sx={{ fontWeight: 700, textAlign: 'center' }}>
-                {formatContestants(game!)}
-              </Typography>
-              <Stack direction="row" flexWrap="wrap" alignItems="center" justifyContent="center" gap={1}>
-                <Chip
-                  avatar={<RoomOutlinedIcon />}
-                  label={game?.court ? game?.court : 'Terrain inconnu'}
-                  sx={sxChip} />
-                <Chip
-                  avatar={<AccessTimeOutlinedIcon />}
-                  label={game?.time ? timeFormatter.format(new Date(game.time)) : '--:--'}
-                  sx={sxChip} />
-                <Chip
-                  avatar={<AccountTreeOutlinedIcon />}
-                  label={game?.phase ? game?.phase.name : 'Phase inconnue'}
-                  sx={sxChip} />
+    <Stack gap={{ xs: 1.5, sm: 2 }} sx={{ maxWidth: 640, mx: 'auto' }}>
+      {isLoading ? (
+        <>
+          <PageTitle title="Arbitrage" icon={<SportsVolleyballOutlinedIcon />} />
+          <Stack alignItems="center" sx={{ py: 3 }}>
+            <CircularProgress />
+          </Stack>
+        </>
+      ) : game && (
+        <GameCounter
+          key={game.id}
+          game={game}
+          renderHeader={(scorekeeperAction) => (
+            <PageTitle title="Arbitrage" icon={<SportsVolleyballOutlinedIcon />} actions={scorekeeperAction} />
+          )}
+          matchDetails={
+            <Stack
+              component="header"
+              gap={0.25}
+              sx={{ px: 1.5, py: 1, bgcolor: 'action.hover', borderBottom: 1, borderColor: 'divider' }}
+            >
+              {parentPhases.length > 0 && (
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650, overflowWrap: 'anywhere' }}>
+                  {parentPhases.map((phase) => phase.name).join(' › ')}
+                </Typography>
+              )}
+              <Stack direction="row" alignItems="baseline" justifyContent="space-between" flexWrap="wrap" gap={0.75}>
+                <Typography component="h2" sx={{ fontSize: '0.9375rem', fontWeight: 800, overflowWrap: 'anywhere' }}>
+                  {game.phase?.name ?? 'Phase inconnue'}
+                </Typography>
+                <Stack direction="row" flexWrap="wrap" gap={1} sx={{ color: 'text.secondary' }}>
+                  <Stack direction="row" alignItems="center" gap={0.375}>
+                    <RoomOutlinedIcon sx={{ fontSize: 15 }} />
+                    <Typography variant="caption">{game.court || 'Terrain inconnu'}</Typography>
+                  </Stack>
+                  <Stack direction="row" alignItems="center" gap={0.375}>
+                    <AccessTimeOutlinedIcon sx={{ fontSize: 15 }} />
+                    <Typography variant="caption">{formatGameTime(game) ?? '--:--'}</Typography>
+                  </Stack>
+                </Stack>
               </Stack>
             </Stack>
-
-            <Divider />
-
-            {game ? (<GameCounter game={game} />) : null}
-          </Stack>
-        )
-      }
+          }
+        />
+      )}
     </Stack>
   )
 }
