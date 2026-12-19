@@ -553,7 +553,9 @@ describe('Router', () => {
 
     renderRouter()
 
-    expect(screen.getByRole('heading', { name: 'Tigres VS Lions' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Arbitrage' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Score de Tigres' })).toHaveValue('0')
+    expect(screen.getByRole('textbox', { name: 'Score de Lions' })).toHaveValue('0')
     expect(screen.getByText(/Terrain 1/)).toBeInTheDocument()
     expect(screen.getByText(/Phase Finale/)).toBeInTheDocument()
   })
