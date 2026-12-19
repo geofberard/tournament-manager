@@ -150,6 +150,26 @@ describe('PublicView', () => {
       expect(screen.getByText('Contenu terrains')).toBeInTheDocument()
     })
 
+    it('closes the Instagram QR code after a minute of kiosk inactivity on the home screen', () => {
+      vi.useFakeTimers()
+      renderAt('/public?borne')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Afficher le QR code Instagram' }))
+
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      expect(screen.getByRole('img', { name: 'QR code Instagram du SCUF Volley' })).toBeVisible()
+
+      act(() => {
+        vi.advanceTimersByTime(60_000)
+      })
+      act(() => {
+        vi.advanceTimersByTime(500)
+      })
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText('Contenu terrains')).toBeInTheDocument()
+    })
+
     it('should remember the kiosk mode on the device', () => {
       vi.useFakeTimers()
       localStorage.setItem(KIOSK_MODE_STORAGE_KEY, 'true')

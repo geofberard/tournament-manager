@@ -9,6 +9,7 @@ type AppShellProps = {
   backgroundColor?: string
   children: React.ReactNode
   currentPath: string
+  headerAction?: NavigationMenuProps['headerAction']
   logoAlt?: string
   logoLink?: NavigationMenuProps['logoLink']
   logoSrc?: string
@@ -25,6 +26,7 @@ export const AppShell = ({
   backgroundColor = 'background.default',
   children,
   currentPath,
+  headerAction,
   logoAlt,
   logoLink,
   logoSrc,
@@ -57,6 +59,7 @@ export const AppShell = ({
             subtitle={subtitle}
             pages={isDesktop ? pages : []}
             currentPath={currentPath}
+            headerAction={headerAction}
             onNavigate={onNavigate}
             actionIcon={actionIcon}
             actionLabel={actionLabel}

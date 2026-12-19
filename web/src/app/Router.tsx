@@ -1,8 +1,10 @@
-import { CircularProgress, Stack } from '@mui/material'
+import { Box, Button, CircularProgress, Stack, Tooltip } from '@mui/material'
+import InstagramIcon from '@mui/icons-material/Instagram'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { BrowserRouter, matchPath, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import scufLogo from '../assets/scuf-logo.svg'
 import { AppShell } from '../components/shared/AppShell'
+import { INSTAGRAM_PROFILE_URL } from './instagram'
 import {
   adminRoutes,
   ADMIN_GAMES_PATH,
@@ -57,6 +59,21 @@ const TeamProtectedLayout = ({ currentTeam, onChangeTeam }: TeamProtectedLayoutP
       onNavigate={handleNavigate}
       actionIcon={<LogoutIcon />}
       actionLabel="Changer d'équipe"
+      headerAction={
+        <Tooltip title="Suivre le SCUF Volley sur Instagram" arrow>
+          <Button
+            href={INSTAGRAM_PROFILE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Suivre le SCUF Volley sur Instagram (nouvel onglet)"
+            color="inherit"
+            sx={{ minWidth: 44, minHeight: 44, gap: 1, textTransform: 'none' }}
+          >
+            <InstagramIcon />
+            <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>Instagram</Box>
+          </Button>
+        </Tooltip>
+      }
       onActionClick={onChangeTeam}
       logoSrc={scufLogo}
       logoAlt="SCUF"

@@ -6,6 +6,7 @@ export type NavigationMenuProps = {
   actionIcon?: React.ReactNode
   actionLabel: string
   currentPath: string
+  headerAction?: React.ReactNode
   logoAlt?: string
   logoLink?: { to: string; label: string }
   logoSrc?: string
@@ -20,6 +21,7 @@ export const NavigationMenu = ({
   actionIcon,
   actionLabel,
   currentPath,
+  headerAction,
   logoAlt,
   logoLink,
   logoSrc,
@@ -113,28 +115,31 @@ export const NavigationMenu = ({
           {navigation}
         </Stack>
       )}
-      {actionIcon ? (
-        <Tooltip title={actionLabel} arrow>
-          <IconButton
-            aria-label={actionLabel}
-            onClick={onActionClick}
-            sx={{
-              width: 44,
-              height: 44,
-              flexShrink: 0,
-              color: 'rgba(255,255,255,0.8)',
-              '& .MuiSvgIcon-root': { fontSize: 20 },
-              '&:hover, &.Mui-focusVisible': { bgcolor: 'rgba(255,255,255,0.12)', color: 'white' },
-            }}
-          >
-            {actionIcon}
-          </IconButton>
-        </Tooltip>
-      ) : (
-        <Button color="inherit" onClick={onActionClick} sx={{ textTransform: 'none' }}>
-          {actionLabel}
-        </Button>
-      )}
+      <Stack direction="row" alignItems="center" gap={0.5} flexShrink={0}>
+        {headerAction}
+        {actionIcon ? (
+          <Tooltip title={actionLabel} arrow>
+            <IconButton
+              aria-label={actionLabel}
+              onClick={onActionClick}
+              sx={{
+                width: 44,
+                height: 44,
+                flexShrink: 0,
+                color: 'rgba(255,255,255,0.8)',
+                '& .MuiSvgIcon-root': { fontSize: 20 },
+                '&:hover, &.Mui-focusVisible': { bgcolor: 'rgba(255,255,255,0.12)', color: 'white' },
+              }}
+            >
+              {actionIcon}
+            </IconButton>
+          </Tooltip>
+        ) : (
+          <Button color="inherit" onClick={onActionClick} sx={{ textTransform: 'none' }}>
+            {actionLabel}
+          </Button>
+        )}
+      </Stack>
     </Stack>
   )
 }

@@ -195,6 +195,9 @@ describe('Router', () => {
     expect(screen.getByRole('link', { name: 'Résultats et classement' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voir mes matchs' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voir la carte de la buvette' })).toBeInTheDocument()
+    const instagramLink = screen.getByRole('link', { name: /Suivre le SCUF Volley sur Instagram/ })
+    expect(instagramLink).toHaveAttribute('href', 'https://www.instagram.com/scuf_volleyball/')
+    expect(instagramLink).toHaveAttribute('target', '_blank')
 
     await waitFor(() => {
       expect(window.location.pathname).toBe(TEAM_HOME_PATH)
