@@ -30,9 +30,9 @@ export const AdminCreateSpeedDial = ({
       onOpen={() => setIsOpen(true)}
       open={isOpen}
       sx={{
-        bottom: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 'calc(24px + env(safe-area-inset-bottom))' },
+        bottom: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 24 },
         position: 'fixed',
-        right: { xs: 'calc(16px + env(safe-area-inset-right))', sm: 'calc(24px + env(safe-area-inset-right))' },
+        right: { xs: 16, sm: 24 },
       }}
     >
       {actions.map((action) => (
