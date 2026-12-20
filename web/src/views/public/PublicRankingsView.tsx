@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Alert, Box, CircularProgress, Stack, Tab, Tabs } from '@mui/material'
 import { usePhases } from '../../hooks/usePhases'
 import { usePublicLayout } from '../../hooks/usePublicLayout'
+import { KnockoutResults } from '../../components/shared/KnockoutResults'
 import { PhaseRankingCard } from '../../components/shared/PhaseRankingCard'
-import { getPoolPhasesInBranch, getRootPhases } from '../../services/phaseHierarchy'
+import { getBracketsInBranch, getPoolPhasesInBranch, getRootPhases } from '../../services/phaseHierarchy'
 
 export const PublicRankingsView = () => {
   const { phases, isLoading, errorMessage } = usePhases()
@@ -12,6 +13,7 @@ export const PublicRankingsView = () => {
   const rootPhases = getRootPhases(phases)
   const selectedPhase = rootPhases.find((phase) => phase.id === selectedPhaseId) ?? rootPhases.at(-1) ?? null
   const poolPhases = selectedPhase ? getPoolPhasesInBranch(phases, selectedPhase) : []
+  const brackets = selectedPhase ? getBracketsInBranch(phases, selectedPhase) : []
 
   if (isLoading) {
     return <Box display="flex" justifyContent="center" py={6}><CircularProgress /></Box>
@@ -46,9 +48,10 @@ export const PublicRankingsView = () => {
         >
           {poolPhases.map((phase) => <PhaseRankingCard key={phase.id} phase={phase} />)}
         </Box>
-      ) : (
+      ) : brackets.length === 0 ? (
         <Alert severity="info">Aucune poule n'est disponible pour cette phase.</Alert>
-      )}
+      ) : null}
+      {brackets.length > 0 && <KnockoutResults brackets={brackets} />}
     </Stack>
   )
 }

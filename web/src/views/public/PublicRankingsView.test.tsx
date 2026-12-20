@@ -1,12 +1,16 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { PublicRankingsView } from './PublicRankingsView'
+import { useGames } from '../../hooks/useGames'
 import * as usePhasesHook from '../../hooks/usePhases'
+import { buildGame } from '../../test/publicFixtures'
 
 vi.mock('../../hooks/usePhases', () => ({
   usePhases: vi.fn(),
 }))
+
+vi.mock('../../hooks/useGames', () => ({ useGames: vi.fn() }))
 
 vi.mock('../../components/shared/PhaseRankingCard', () => ({
   PhaseRankingCard: ({ phase }: { phase: { id: string } }) => <div>PhaseRankingCard {phase.id}</div>,
@@ -23,13 +27,21 @@ describe('PublicRankingsView', () => {
     vi.clearAllMocks()
   })
 
-  it('should display root phase tabs and select the last root phase by default', () => {
+  it('should select the last root phase by default and show its knockout results', () => {
+    const bracket = { id: 'phase-2', name: 'Finales', order: 2, type: 'BRACKET' } as const
+    const final = { id: 'phase-2-final', parentId: bracket.id, name: 'Finale', order: 1 }
     usePhasesMock.mockReturnValue({
       phases: [
         { id: 'phase-1', name: 'Brassage', order: 1 },
         { id: 'phase-1-a', parentId: 'phase-1', name: 'Poule A', order: 1, type: 'POOL' },
-        { id: 'phase-2', name: 'Finales', order: 2, type: 'BRACKET' },
+        bracket,
+        final,
       ],
+      isLoading: false,
+      errorMessage: null,
+    })
+    vi.mocked(useGames).mockReturnValue({
+      games: [buildGame({ phase: final, status: 'completed', points: [18, 12] })],
       isLoading: false,
       errorMessage: null,
     })
@@ -39,11 +51,15 @@ describe('PublicRankingsView', () => {
     expect(screen.getByRole('tab', { name: 'Brassage' })).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Poule A' })).not.toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Finales' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByText("Aucune poule n'est disponible pour cette phase.")).toBeInTheDocument()
+    const finalRound = within(screen.getByRole('group', { name: 'Finale' }))
+    expect(finalRound.getByText('18')).toBeInTheDocument()
+    expect(finalRound.getByText('12')).toBeInTheDocument()
+    expect(screen.queryByText("Aucune poule n'est disponible pour cette phase.")).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Brassage' }))
 
     expect(screen.getByText('PhaseRankingCard phase-1-a')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Finales' })).not.toBeInTheDocument()
   })
 
   it('should display rankings for pool phases inside the selected root phase branch', () => {
