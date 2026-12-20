@@ -3,13 +3,14 @@ import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AlertProvider } from '../app/AlertProvider'
 import { Router } from './Router'
-import type { Game } from '../services/apiClient'
+import { teamPhotosApi, type Game } from '../services/apiClient'
 import { GameStatus } from '../generated/api-client'
 import {
   ADMIN_GAMES_PATH,
   ADMIN_HOME_PATH,
   ADMIN_LOGIN_PATH,
   ADMIN_PHASES_PATH,
+  ADMIN_PHOTOS_PATH,
   ADMIN_TEAMS_PATH,
   ADMIN_COURTS_PATH,
   ADMIN_REFEREE_GAME_PATH,
@@ -322,6 +323,35 @@ describe('Router', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe(ADMIN_GAMES_PATH)
     })
+  })
+
+  it('should open the admin photos page from the menu', async () => {
+    setPath(ADMIN_TEAMS_PATH)
+    useTeamLoginMock.mockReturnValue({
+      clearTeamSelection: vi.fn(),
+      currentTeam: null,
+      handleTeamChange: vi.fn(),
+    })
+    useAdminSessionMock.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      username: 'admin',
+    })
+    const listPhotos = vi.spyOn(teamPhotosApi, 'listTeamPhotos').mockResolvedValue([])
+
+    try {
+      renderRouter()
+      fireEvent.click(screen.getByRole('button', { name: 'Photos' }))
+
+      expect(window.location.pathname).toBe(ADMIN_PHOTOS_PATH)
+      expect(screen.getByRole('heading', { name: 'Photos des équipes' })).toBeInTheDocument()
+      expect(await screen.findByText('Aucune photo envoyée pour le moment.')).toBeVisible()
+      expect(listPhotos).toHaveBeenCalledOnce()
+    } finally {
+      listPhotos.mockRestore()
+    }
   })
 
   it('should render the admin phases page when requested', () => {

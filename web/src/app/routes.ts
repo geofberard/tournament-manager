@@ -3,6 +3,7 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
 import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined'
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined'
+import PhotoLibraryOutlinedIcon from '@mui/icons-material/PhotoLibraryOutlined'
 import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball'
 import StadiumOutlinedIcon from '@mui/icons-material/StadiumOutlined'
 import type { SvgIconComponent } from '@mui/icons-material'
@@ -31,6 +32,7 @@ export const ADMIN_PHASES_PATH = '/admin/phases'
 export const ADMIN_TEAMS_PATH = '/admin/teams'
 export const ADMIN_COURTS_PATH = '/admin/courts'
 export const ADMIN_RESULTS_PATH = '/admin/results'
+export const ADMIN_PHOTOS_PATH = '/admin/photos'
 export const ADMIN_REFEREE_GAME_PATH = '/admin/referee/game/:id'
 
 export type AppRoute = {
@@ -87,5 +89,10 @@ export const adminRoutes: AppRoute[] = [
     label: 'Classement',
     path: ADMIN_RESULTS_PATH,
     icon: EmojiEventsIcon,
+  },
+  {
+    label: 'Photos',
+    path: ADMIN_PHOTOS_PATH,
+    icon: PhotoLibraryOutlinedIcon,
   },
 ]

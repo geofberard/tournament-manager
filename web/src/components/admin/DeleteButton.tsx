@@ -8,17 +8,21 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  Tooltip,
 } from '@mui/material'
 import type { MouseEvent } from 'react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { UserFacingError } from '../../services/apiError'
 
 type DeleteButtonProps = {
   ariaLabel?: string
+  iconTooltip?: string
+  label?: string
   onConfirm: () => Promise<void> | void
 }
 
-export const DeleteButton = ({ ariaLabel = 'Supprimer', onConfirm }: DeleteButtonProps) => {
+export const DeleteButton = ({ ariaLabel = 'Supprimer', iconTooltip, label, onConfirm }: DeleteButtonProps) => {
+  const titleId = useId()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -59,22 +63,36 @@ export const DeleteButton = ({ ariaLabel = 'Supprimer', onConfirm }: DeleteButto
 
   return (
     <>
-      <IconButton
-        aria-label={ariaLabel}
-        onClick={openDialog}
-        onMouseDown={stopParentClick}
-        size="small"
-      >
-        <DeleteIcon fontSize="small" />
-      </IconButton>
+      {label ? (
+        <Button
+          aria-label={ariaLabel}
+          color="error"
+          startIcon={<DeleteIcon />}
+          onClick={openDialog}
+          sx={{ minHeight: 44, textTransform: 'none' }}
+        >
+          {label}
+        </Button>
+      ) : (
+        <Tooltip title={iconTooltip}>
+          <IconButton
+            aria-label={ariaLabel}
+            onClick={openDialog}
+            onMouseDown={stopParentClick}
+            size="small"
+          >
+            <DeleteIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
 
       <Dialog
-        aria-labelledby="delete-dialog-title"
+        aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
         onClose={isDeleting ? undefined : closeDialog}
         open={isDialogOpen}
       >
-        <DialogTitle id="delete-dialog-title">Supprimer ?</DialogTitle>
+        <DialogTitle id={titleId}>Supprimer ?</DialogTitle>
         <DialogContent>
           <DialogContentText>Confirmez-vous la suppression ?</DialogContentText>
           {deleteError ? (

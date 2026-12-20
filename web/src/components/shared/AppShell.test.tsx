@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { adminRoutes, ADMIN_GAMES_PATH, ADMIN_RESULTS_PATH, teamRoutes, TEAM_RESULTS_PATH, TEAM_TERRAINS_PATH } from '../../app/routes'
+import { adminRoutes, ADMIN_GAMES_PATH, ADMIN_PHOTOS_PATH, teamRoutes, TEAM_RESULTS_PATH, TEAM_TERRAINS_PATH } from '../../app/routes'
 import { mockScreenWidth } from '../../test/publicFixtures'
 import { AppShell } from './AppShell'
 
@@ -68,7 +68,7 @@ describe('AppShell', () => {
     expect(onNavigate).toHaveBeenCalledWith(TEAM_TERRAINS_PATH)
   })
 
-  it('should expose all five admin sections on mobile', () => {
+  it('should expose all six admin sections on mobile', () => {
     mockScreenWidth(false)
     const onNavigate = vi.fn()
     render(
@@ -86,10 +86,10 @@ describe('AppShell', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Zone admin' })
     expect(screen.getByRole('banner')).not.toContainElement(nav)
-    expect(nav.querySelectorAll('button')).toHaveLength(5)
+    expect(nav.querySelectorAll('button')).toHaveLength(6)
     expect(screen.getByRole('button', { name: 'Matchs', current: 'page' })).toBeInTheDocument()
     expect(screen.getByTestId('active-tab-indicator')).toHaveStyle({ transform: 'translateX(200%)' })
-    fireEvent.click(screen.getByRole('button', { name: 'Classement' }))
-    expect(onNavigate).toHaveBeenCalledWith(ADMIN_RESULTS_PATH)
+    fireEvent.click(screen.getByRole('button', { name: 'Photos' }))
+    expect(onNavigate).toHaveBeenCalledWith(ADMIN_PHOTOS_PATH)
   })
 })

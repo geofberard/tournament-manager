@@ -31,6 +31,7 @@ import { PublicInfoView } from '../views/public/PublicInfoView'
 import { AdminGamesView } from '../views/admin/AdminGamesView'
 import { AdminLoginView } from '../views/admin/AdminLoginView'
 import { AdminPhasesView } from '../views/admin/AdminPhasesView'
+import { AdminPhotosView } from '../views/admin/AdminPhotosView'
 import { AdminTeamsView } from '../views/admin/AdminTeamsView'
 import { AdminTerrainsView } from '../views/admin/AdminTerrainsView'
 import { AdminRankingsView } from '../views/admin/AdminRankingsView'
@@ -246,6 +247,7 @@ const AppRoutes = ({ adminSession, teamSession }: AppRoutesProps) => {
         <Route path="teams" element={<AdminTeamsView />} />
         <Route path="courts" element={<AdminTerrainsView />} />
         <Route path="results" element={<AdminRankingsView />} />
+        <Route path="photos" element={<AdminPhotosView />} />
       </Route>
 
       <Route path="*" element={<Navigate to={PUBLIC_HOME_PATH} replace />} />

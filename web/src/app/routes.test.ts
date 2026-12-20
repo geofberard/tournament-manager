@@ -5,6 +5,7 @@ import {
   ADMIN_HOME_PATH,
   ADMIN_LOGIN_PATH,
   ADMIN_PHASES_PATH,
+  ADMIN_PHOTOS_PATH,
   ADMIN_TEAMS_PATH,
   ADMIN_COURTS_PATH,
   ADMIN_RESULTS_PATH,
@@ -43,6 +44,7 @@ describe('routes', () => {
     expect(ADMIN_TEAMS_PATH).toBe('/admin/teams')
     expect(ADMIN_LOGIN_PATH).toBe('/admin/login')
     expect(ADMIN_PHASES_PATH).toBe('/admin/phases')
+    expect(ADMIN_PHOTOS_PATH).toBe('/admin/photos')
     expect(ADMIN_COURTS_PATH).toBe('/admin/courts')
     expect(ADMIN_RESULTS_PATH).toBe('/admin/results')
     expect(TEAM_REFEREE_GAME_PATH).toBe('/team/referee/game/:id')
@@ -72,6 +74,7 @@ describe('routes', () => {
       { label: 'Matchs', path: '/admin/games' },
       { label: 'Terrains', path: '/admin/courts' },
       { label: 'Classement', path: '/admin/results' },
+      { label: 'Photos', path: '/admin/photos' },
     ]
 
     // WHEN

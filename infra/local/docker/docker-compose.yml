@@ -23,6 +23,8 @@ services:
     volumes:
       - ../../..:/workspace
       - api_m2:/root/.m2
+      # Keep host builds from triggering DevTools restarts inside the container.
+      - api_target:/workspace/api/target
     depends_on:
       - postgres
     networks:
@@ -64,6 +66,7 @@ services:
 
 volumes:
   api_m2:
+  api_target:
   web_node_modules:
   postgres_data:
 

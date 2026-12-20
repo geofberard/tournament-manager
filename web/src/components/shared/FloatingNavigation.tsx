@@ -11,6 +11,7 @@ type FloatingNavigationProps = {
 export const FloatingNavigation = ({ currentPath, label, onNavigate, pages }: FloatingNavigationProps) => {
   const compact = pages.length > 4
   const tabRadius = compact ? '18px' : 999
+  const compactLabelSize = pages.length > 5 ? 'clamp(9px, 2.75vw, 12px)' : 'clamp(10px, 2.9vw, 12px)'
   const currentTabIndex = pages.findIndex((tab) => tab.path === currentPath)
 
   return (
@@ -74,7 +75,7 @@ export const FloatingNavigation = ({ currentPath, label, onNavigate, pages }: Fl
                 '& .MuiSvgIcon-root': { transition: theme.transitions.create('color', { duration: 350 }) },
                 '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
                   letterSpacing: compact ? '-0.035em' : undefined,
-                  fontSize: compact ? 'clamp(10px, 2.9vw, 12px)' : 12,
+                  fontSize: compact ? compactLabelSize : 12,
                   fontWeight: 600,
                 },
                 '&.Mui-selected': { color: 'primary.contrastText' },
