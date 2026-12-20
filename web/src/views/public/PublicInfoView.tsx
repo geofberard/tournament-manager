@@ -22,14 +22,14 @@ import MapIcon from '@mui/icons-material/Map'
 import QrCode2Icon from '@mui/icons-material/QrCode2'
 import { CourtMap } from '../../components/shared/CourtMap'
 import foodImage from '../../assets/food.png'
-import qrCodeImage from '../../assets/qrcode.png'
+import { TournamentQrDialog } from '../../components/public/TournamentQrDialog'
 
 type InfoItem = {
   key: string
   title: string
   description: string
   icon: ReactNode
-  content: ReactNode
+  content?: ReactNode
 }
 
 const imageStyle = { display: 'block', height: 'auto', maxWidth: '100%', margin: '0 auto', borderRadius: 8 }
@@ -54,20 +54,14 @@ const infoItems: InfoItem[] = [
     title: 'Partager le tournoi',
     description: 'QR code à scanner',
     icon: <QrCode2Icon />,
-    content: (
-      <>
-        <img src={qrCodeImage} alt="QR Code du tournoi" style={imageStyle} />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2, textAlign: 'center' }}>
-          Scannez ce QR code pour suivre le tournoi sur votre téléphone.
-        </Typography>
-      </>
-    ),
   },
 ]
 
 export const PublicInfoView = () => {
   const [openedItemKey, setOpenedItemKey] = useState<string | null>(null)
-  const openedItem = infoItems.find((item) => item.key === openedItemKey)
+  const closeItem = () => setOpenedItemKey(null)
+  const isShareOpen = openedItemKey === 'share'
+  const openedItem = isShareOpen ? undefined : infoItems.find((item) => item.key === openedItemKey)
   const { isLargeScreen } = usePublicLayout()
 
   return (
@@ -105,17 +99,19 @@ export const PublicInfoView = () => {
         </Card>
       )}
 
-      <Dialog open={Boolean(openedItem)} onClose={() => setOpenedItemKey(null)} maxWidth="md" fullWidth>
+      <Dialog open={Boolean(openedItem)} onClose={closeItem} maxWidth="md" fullWidth>
         <DialogTitle sx={{ pr: 6 }}>{openedItem?.title}</DialogTitle>
         <IconButton
           aria-label="fermer"
-          onClick={() => setOpenedItemKey(null)}
+          onClick={closeItem}
           sx={{ position: 'absolute', right: 8, top: 8, color: 'grey.500' }}
         >
           <CloseIcon />
         </IconButton>
         <DialogContent>{openedItem?.content}</DialogContent>
       </Dialog>
+
+      <TournamentQrDialog open={isShareOpen} onClose={closeItem} />
     </>
   )
 }

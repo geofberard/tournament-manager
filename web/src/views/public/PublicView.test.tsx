@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PublicView } from './PublicView'
+import tournamentQrCode from '../../assets/qrcode.png?inline'
 import { useTeams } from '../../hooks/useTeams'
 import { mockScreenWidth } from '../../test/publicFixtures'
 import * as usePhasesHook from '../../hooks/usePhases'
@@ -55,13 +56,22 @@ describe('PublicView', () => {
     expect(screen.queryByText('Contenu terrains')).not.toBeInTheDocument()
   })
 
-  it('should display the header, the QR code and the current section content', () => {
+  it('should display the header and the current section content', () => {
     renderAt('/public')
 
     expect(screen.getByText('Suivi du tournoi')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'QR Code du tournoi' })).toBeInTheDocument()
     expect(screen.getByText('Contenu terrains')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Terrains' })).toHaveClass('Mui-selected')
+  })
+
+  it('opens the supplied tournament QR code from the header', () => {
+    renderAt('/public')
+
+    expect(screen.queryByRole('img', { name: 'QR Code du tournoi' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Suivez le tournoi sur votre téléphone' }))
+
+    expect(screen.getByRole('dialog', { name: 'Partager le tournoi' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'QR Code du tournoi' })).toHaveAttribute('src', tournamentQrCode)
   })
 
   it('should keep the courts section selected on a court detail page', () => {
@@ -128,6 +138,25 @@ describe('PublicView', () => {
     })
   })
 
+  it.each(['/public', '/public?borne'])('closes the Instagram QR code after 30 seconds at %s', (path) => {
+    vi.useFakeTimers()
+    renderAt(path)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Afficher le QR code Instagram' }))
+
+    expect(screen.getByRole('img', { name: 'QR code Instagram du SCUF Volley' })).toBeVisible()
+
+    act(() => {
+      vi.advanceTimersByTime(30_000)
+    })
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Contenu terrains')).toBeInTheDocument()
+  })
+
   describe('kiosk mode', () => {
     it('should come back to the courts after one minute without interaction once enabled', () => {
       vi.useFakeTimers()
@@ -147,26 +176,6 @@ describe('PublicView', () => {
         vi.advanceTimersByTime(20_000)
       })
 
-      expect(screen.getByText('Contenu terrains')).toBeInTheDocument()
-    })
-
-    it('closes the Instagram QR code after a minute of kiosk inactivity on the home screen', () => {
-      vi.useFakeTimers()
-      renderAt('/public?borne')
-
-      fireEvent.click(screen.getByRole('button', { name: 'Afficher le QR code Instagram' }))
-
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-      expect(screen.getByRole('img', { name: 'QR code Instagram du SCUF Volley' })).toBeVisible()
-
-      act(() => {
-        vi.advanceTimersByTime(60_000)
-      })
-      act(() => {
-        vi.advanceTimersByTime(500)
-      })
-
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(screen.getByText('Contenu terrains')).toBeInTheDocument()
     })
 
