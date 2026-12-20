@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AlertProvider } from '../app/AlertProvider'
@@ -206,7 +206,7 @@ describe('Router', () => {
     })
   })
 
-  it('should render the team matches page and return home from the SCUF logo', () => {
+  it('should open the photo dialog from the matches header and return home from the SCUF logo', () => {
     // GIVEN
     setPath(TEAM_GAMES_PATH)
 
@@ -255,6 +255,12 @@ describe('Router', () => {
     expect(screen.getByRole('heading', { name: 'À venir' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Terminés' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Résultats' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Photos d’équipe' }))
+    const photos = screen.getByRole('dialog', { name: 'Photos d’équipe' })
+    expect(within(photos).getByRole('button', { name: 'Appareil photo' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe(TEAM_GAMES_PATH)
+    fireEvent.click(within(photos).getByRole('button', { name: 'Fermer' }))
 
     fireEvent.click(screen.getByRole('link', { name: 'SCUF – Accueil de l’espace équipe' }))
     expect(window.location.pathname).toBe(TEAM_HOME_PATH)

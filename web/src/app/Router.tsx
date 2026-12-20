@@ -1,4 +1,6 @@
-import { Box, Button, CircularProgress, Stack, Tooltip } from '@mui/material'
+import { useState } from 'react'
+import { Box, Button, CircularProgress, IconButton, Stack, Tooltip } from '@mui/material'
+import AddAPhotoOutlinedIcon from '@mui/icons-material/AddAPhotoOutlined'
 import InstagramIcon from '@mui/icons-material/Instagram'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { BrowserRouter, matchPath, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -33,6 +35,7 @@ import { AdminTeamsView } from '../views/admin/AdminTeamsView'
 import { AdminTerrainsView } from '../views/admin/AdminTerrainsView'
 import { AdminRankingsView } from '../views/admin/AdminRankingsView'
 import { TeamGamesView } from '../views/team/TeamGamesView'
+import { TeamPhotoDialog } from '../components/team/TeamPhotoDialog'
 import { TeamHomeView } from '../views/team/TeamHomeView'
 import { TeamResultsView } from '../views/team/TeamResultsView'
 import { RefereeGameView } from '../views/shared/RefereeGameView'
@@ -47,6 +50,8 @@ type TeamProtectedLayoutProps = {
 const TeamProtectedLayout = ({ currentTeam, onChangeTeam }: TeamProtectedLayoutProps) => {
   const location = useLocation()
   const navigate = useNavigate()
+  const [photosOpen, setPhotosOpen] = useState(false)
+  const openPhotos = () => setPhotosOpen(true)
   const isTeamHome = matchPath(TEAM_HOME_PATH, location.pathname) !== null
 
   const handleNavigate = (path: string) => navigate(path)
@@ -62,26 +67,42 @@ const TeamProtectedLayout = ({ currentTeam, onChangeTeam }: TeamProtectedLayoutP
       actionIcon={<LogoutIcon />}
       actionLabel="Changer d'équipe"
       headerAction={
-        <Tooltip title="Suivre le SCUF Volley sur Instagram" arrow>
-          <Button
-            href={INSTAGRAM_PROFILE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Suivre le SCUF Volley sur Instagram (nouvel onglet)"
-            color="inherit"
-            sx={{ minWidth: 44, minHeight: 44, gap: 1, textTransform: 'none' }}
-          >
-            <InstagramIcon />
-            <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>Instagram</Box>
-          </Button>
-        </Tooltip>
+        <>
+          <Tooltip title="Photos d’équipe" arrow>
+            <IconButton
+              aria-label="Photos d’équipe"
+              aria-haspopup="dialog"
+              onClick={openPhotos}
+              color="inherit"
+              sx={{ width: 44, height: 44 }}
+            >
+              <AddAPhotoOutlinedIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Suivre le SCUF Volley sur Instagram" arrow>
+            <Button
+              href={INSTAGRAM_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Suivre le SCUF Volley sur Instagram (nouvel onglet)"
+              color="inherit"
+              sx={{ minWidth: 44, minHeight: 44, gap: 1, textTransform: 'none' }}
+            >
+              <InstagramIcon />
+              <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>Instagram</Box>
+            </Button>
+          </Tooltip>
+        </>
       }
       onActionClick={onChangeTeam}
       logoSrc={scufLogo}
       logoAlt="SCUF"
       logoLink={{ to: TEAM_HOME_PATH, label: 'SCUF – Accueil de l’espace équipe' }}
     >
-      <Outlet />
+      <Outlet context={openPhotos} />
+      {photosOpen && (
+        <TeamPhotoDialog key={currentTeam.id} teamId={currentTeam.id} onClose={() => setPhotosOpen(false)} />
+      )}
     </AppShell>
   )
 }

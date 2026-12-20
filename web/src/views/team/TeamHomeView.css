@@ -274,3 +274,25 @@
     padding: 12px;
   }
 }
+
+.team-home .team-home__photo-action {
+  gap: 7px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding-inline: 8px;
+  border-radius: 7px;
+  color: #fff4d8;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+  text-align: start;
+}
+
+.team-home .team-home__photo-action:hover {
+  background: #ffffff19;
+}
+
+.team-home .team-home__photo-action.Mui-focusVisible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

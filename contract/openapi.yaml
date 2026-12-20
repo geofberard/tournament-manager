@@ -199,7 +199,7 @@ paths:
     post:
       tags: [TeamPhotos]
       operationId: uploadTeamPhoto
-      summary: Ajouter la photo d’une équipe
+      summary: Ajouter une photo à une équipe
       description: Accepte un seul fichier JPEG, PNG ou WebP, jusqu’à 10 Mio et 25 mégapixels.
       parameters:
         - $ref: '#/components/parameters/TeamPhotoTeamId'
@@ -229,8 +229,6 @@ paths:
           description: En-tête X-Team-Id manquant ou requête multipart invalide.
         '404':
           description: Équipe inconnue.
-        '409':
-          description: L’équipe a déjà une photo.
         '413':
           description: Fichier trop volumineux.
         '415':
@@ -293,6 +291,41 @@ paths:
         '404':
           description: Photo ou fichier introuvable.
 
+  /api/teams/{teamId}/photo-preview:
+    get:
+      tags: [TeamPhotos]
+      operationId: previewUploadedTeamPhoto
+      summary: Afficher une photo dans le navigateur qui l’a envoyée
+      description: Requiert l’identifiant aléatoire de la photo reçu lors de son envoi.
+      parameters:
+        - $ref: '#/components/parameters/TeamId'
+        - name: X-Team-Photo-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Photo de l’équipe, sans mise en cache.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Identifiant de photo manquant.
+        '404':
+          description: Photo ou fichier introuvable pour cette équipe.
+
   /api/teams/{teamId}/photos:
     parameters:
       - $ref: '#/components/parameters/TeamId'
@@ -304,12 +337,11 @@ paths:
         - adminSession: []
       responses:
         '200':
-          description: Liste vide ou contenant la photo de l’équipe
+          description: Photos de l’équipe, de la plus récente à la plus ancienne.
           content:
             application/json:
               schema:
                 type: array
-                maxItems: 1
                 items:
                   $ref: '#/components/schemas/TeamPhoto'
         '401':

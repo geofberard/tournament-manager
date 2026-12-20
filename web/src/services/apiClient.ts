@@ -4,6 +4,7 @@ import {
   GamesApi,
   PhasesApi,
   ScoresApi,
+  TeamPhotosApi,
   TeamsApi,
   type CreateTeamRequest,
   type CreatePhaseRequest,
@@ -30,13 +31,14 @@ const apiConfiguration = new Configuration({
 })
 
 const teamsApi = new TeamsApi(apiConfiguration)
+const teamPhotosApi = new TeamPhotosApi(apiConfiguration)
 const adminAuthApi = new AdminAuthApi(apiConfiguration)
 const gamesApi = new GamesApi(apiConfiguration)
 const phasesApi = new PhasesApi(apiConfiguration)
 const scoresApi = new ScoresApi(apiConfiguration)
 
 export { adminAuthApi }
-export { teamsApi }
+export { teamPhotosApi, teamsApi }
 export { gamesApi, phasesApi, scoresApi }
 export type {
   ContestantStats,

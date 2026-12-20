@@ -2,12 +2,13 @@ import '@fontsource/anton/latin-400.css'
 import './TeamHomeView.css'
 import { useEffect, useState } from 'react'
 import { ButtonBase } from '@mui/material'
+import AddAPhotoOutlinedIcon from '@mui/icons-material/AddAPhotoOutlined'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
 import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined'
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined'
 import type { SvgIconComponent } from '@mui/icons-material'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useOutletContext } from 'react-router-dom'
 import {
   TEAM_BUVETTE_PATH,
   TEAM_GAMES_PATH,
@@ -67,6 +68,7 @@ const HomeShortcut = ({ to, label, detail, icon: Icon, variant }: HomeShortcutPr
 )
 
 export const TeamHomeView = ({ currentTeam }: TeamHomeViewProps) => {
+  const openPhotos = useOutletContext<(() => void) | null>()
   const { games, errorMessage, isLoading } = useGames({ refreshInterval: scheduleRefreshInterval })
   // A match can start at its scheduled time without a change to the API response.
   const [now, setNow] = useState(() => new Date())
@@ -93,6 +95,12 @@ export const TeamHomeView = ({ currentTeam }: TeamHomeViewProps) => {
         <p className="team-home__tournament">Tournoi SCUF Volley</p>
         <h1>À vous<br /> de jouer.</h1>
         <p className="team-home__team">{currentTeam.name}</p>
+        {openPhotos && (
+          <ButtonBase className="team-home__photo-action" onClick={openPhotos} aria-haspopup="dialog">
+            <AddAPhotoOutlinedIcon fontSize="small" />
+            Photos d’équipe
+          </ButtonBase>
+        )}
       </header>
 
       <section className="team-home__appointment" aria-labelledby="team-appointment-title">

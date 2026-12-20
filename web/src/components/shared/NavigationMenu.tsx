@@ -36,7 +36,13 @@ export const NavigationMenu = ({
   )
 
   const identity = (
-    <Stack direction="row" gap={1} alignItems="center" minWidth={0}>
+    <Stack
+      direction="row"
+      gap={1}
+      alignItems="center"
+      minWidth={0}
+      sx={{ '@media (max-width: 359px)': { gap: 0.5 } }}
+    >
       {logo && logoLink ? (
         <Box
           component={RouterLink}
@@ -101,7 +107,11 @@ export const NavigationMenu = ({
       alignItems="center"
       justifyContent="space-between"
       gap={{ xs: 1, md: 2 }}
-      sx={{ px: { xs: 2, md: 3 }, py: 1.5 }}
+      sx={{
+        px: { xs: 2, md: 3 },
+        py: 1.5,
+        '@media (max-width: 359px)': { px: 1, gap: 0.5 },
+      }}
     >
       {identity}
       {pages.length > 0 && (
@@ -115,7 +125,13 @@ export const NavigationMenu = ({
           {navigation}
         </Stack>
       )}
-      <Stack direction="row" alignItems="center" gap={0.5} flexShrink={0}>
+      <Stack
+        direction="row"
+        alignItems="center"
+        gap={0.5}
+        flexShrink={0}
+        sx={{ '@media (max-width: 359px)': { gap: 0 } }}
+      >
         {headerAction}
         {actionIcon ? (
           <Tooltip title={actionLabel} arrow>
