@@ -5,8 +5,9 @@ import { MarkdownContent } from '../../components/shared/MarkdownContent'
 import { useState } from 'react'
 import useSWR from 'swr'
 import { usePhases } from '../../hooks/usePhases'
+import { KnockoutResults } from '../../components/shared/KnockoutResults'
 import { PhaseRankingCard } from '../../components/shared/PhaseRankingCard'
-import { getPoolPhasesInBranch, getRootPhases } from '../../services/phaseHierarchy'
+import { getBracketsInBranch, getPoolPhasesInBranch, getRootPhases } from '../../services/phaseHierarchy'
 import { listPhasesStatistics, type PhaseStatistics } from '../../services/statisticsService'
 import type { Team } from '../../services/teamsService'
 
@@ -21,6 +22,7 @@ export const TeamResultsView = ({ currentTeam }: TeamResultsViewProps) => {
   const rootPhases = getRootPhases(phases)
   const selectedPhase = rootPhases.find((phase) => phase.id === selectedPhaseId) ?? rootPhases.at(-1)
   const poolPhases = selectedPhase ? getPoolPhasesInBranch(phases, selectedPhase) : []
+  const brackets = selectedPhase ? getBracketsInBranch(phases, selectedPhase) : []
   const poolPhaseIds = poolPhases.map((phase) => phase.id)
   const {
     data: poolPhasesStatistics = [],
@@ -90,7 +92,9 @@ export const TeamResultsView = ({ currentTeam }: TeamResultsViewProps) => {
             </Paper>
           ) : null}
           {poolPhases.length === 0 ? (
-            <Alert severity="info">Aucune poule n'est disponible pour cette phase.</Alert>
+            brackets.length === 0 ? (
+              <Alert severity="info">Aucune poule n'est disponible pour cette phase.</Alert>
+            ) : null
           ) : isPoolPhasesStatisticsLoading ? (
             <Stack direction="row" justifyContent="center" sx={{ py: 3 }}>
               <CircularProgress />
@@ -111,6 +115,13 @@ export const TeamResultsView = ({ currentTeam }: TeamResultsViewProps) => {
               ))}
             </Stack>
           )}
+          {brackets.length > 0 ? (
+            <KnockoutResults
+              brackets={brackets}
+              currentTeam={currentTeam}
+              showAllResults={showAllResults}
+            />
+          ) : null}
         </Stack>
       )}
     </Stack>

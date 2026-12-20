@@ -9,10 +9,11 @@ import {
 } from '@mui/material'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import { useState } from 'react'
+import { KnockoutResults } from '../../components/shared/KnockoutResults'
 import { PageTitle } from '../../components/shared/PageTitle'
 import { PhaseRankingCard } from '../../components/shared/PhaseRankingCard'
 import { usePhases } from '../../hooks/usePhases'
-import { getPoolPhasesInBranch, getRootPhases } from '../../services/phaseHierarchy'
+import { getBracketsInBranch, getPoolPhasesInBranch, getRootPhases } from '../../services/phaseHierarchy'
 
 export const AdminRankingsView = () => {
   const { phases, isLoading: isPhasesLoading, errorMessage: phasesError } = usePhases()
@@ -22,6 +23,7 @@ export const AdminRankingsView = () => {
   const effectiveSelectedPhaseId = selectedPhaseId ?? rootPhases.at(-1)?.id ?? null
   const selectedPhase = rootPhases.find((phase) => phase.id === effectiveSelectedPhaseId) ?? null
   const poolPhases = selectedPhase ? getPoolPhasesInBranch(phases, selectedPhase) : []
+  const brackets = selectedPhase ? getBracketsInBranch(phases, selectedPhase) : []
 
   return (
     <Stack spacing={3}>
@@ -54,16 +56,18 @@ export const AdminRankingsView = () => {
                 <Tab key={phase.id} value={phase.id} label={phase.name} />
               ))}
             </Tabs>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={showGlobalRanking}
-                  onChange={(event) => setShowGlobalRanking(event.target.checked)}
-                />
-              }
-              label="Classement global"
-              sx={{ flexShrink: 0, ml: { xs: 0, sm: 2 } }}
-            />
+            {poolPhases.length > 0 ? (
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={showGlobalRanking}
+                    onChange={(event) => setShowGlobalRanking(event.target.checked)}
+                  />
+                }
+                label="Classement global"
+                sx={{ flexShrink: 0, ml: { xs: 0, sm: 2 } }}
+              />
+            ) : null}
           </Stack>
           {poolPhases.length > 0 ? (
             showGlobalRanking && selectedPhase ? (
@@ -73,9 +77,10 @@ export const AdminRankingsView = () => {
                 <PhaseRankingCard extended key={phase.id} phase={phase} />
               ))
             )
-          ) : selectedPhase ? (
+          ) : selectedPhase && brackets.length === 0 ? (
             <Alert severity="info">Aucune poule n'est disponible pour cette phase.</Alert>
           ) : null}
+          {brackets.length > 0 ? <KnockoutResults brackets={brackets} /> : null}
         </>
       )}
     </Stack>

@@ -1,11 +1,17 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { MemoryRouter } from 'react-router-dom'
 import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TeamResultsView } from './TeamResultsView'
+import { GameStatus } from '../../generated/api-client'
+import { useGames } from '../../hooks/useGames'
+import type { Phase } from '../../services/apiClient'
+import type { Game } from '../../services/gamesService'
 import * as usePhasesModule from '../../hooks/usePhases'
 import * as statisticsService from '../../services/statisticsService'
+
+vi.mock('../../hooks/useGames', () => ({ useGames: vi.fn() }))
 
 vi.mock('../../hooks/usePhases', () => ({
   usePhases: vi.fn(),
@@ -32,6 +38,7 @@ const renderView = () => render(
 
 describe('TeamResultsView', () => {
   beforeEach(() => {
+    vi.mocked(useGames).mockReturnValue({ games: [], errorMessage: null, isLoading: false })
     getPhaseStatisticsMock.mockResolvedValue({
       completionRate: 0,
       gameCount: 0,
@@ -177,18 +184,67 @@ describe('TeamResultsView', () => {
     expect(screen.queryByText(/Aucun détail|Aucun detail/)).not.toBeInTheDocument()
   })
 
-  it('should render an empty pool state for bracket phases for now', () => {
-    // GIVEN
+  it('shows numbered knockout rounds with scores visible in each card', () => {
+    const root: Phase = { id: 'finals', name: 'Phase finale', order: 2 }
+    const main: Phase = { id: 'main', name: 'Principale', order: 1, parentId: root.id, type: 'BRACKET' }
+    const consolation: Phase = { id: 'consolation', name: 'Consolante', order: 2, parentId: root.id, type: 'BRACKET' }
+    const quarters: Phase = { id: 'quarters', name: 'Quarts', order: 1, parentId: main.id }
+    const semis: Phase = { id: 'semis', name: 'Demies', order: 2, parentId: main.id }
+    const final: Phase = { id: 'final', name: 'Finale', order: 3, parentId: main.id }
+    usePhasesMock.mockReturnValue({
+      errorMessage: null,
+      isLoading: false,
+      phases: [root, final, consolation, main, semis, quarters],
+    })
+
+    const makeGames = (phase: Phase, count: number): Game[] => Array.from({ length: count }, (_, index) => ({
+      id: `${phase.id}-${index}`,
+      phase,
+      court: 'Terrain 1',
+      status: GameStatus.Completed,
+      contestants: new Set([
+        { id: 'team-2', name: 'Tigres' },
+        { id: 'team-3', name: 'Lions' },
+      ]),
+      score: { pointsByTeam: { 'team-2': 21, 'team-3': 18 } },
+    }))
+    vi.mocked(useGames).mockReturnValue({
+      errorMessage: null,
+      isLoading: false,
+      games: [...makeGames(final, 1), ...makeGames(semis, 2), ...makeGames(quarters, 4)],
+    })
+
+    renderView()
+
+    const bracket = within(screen.getByRole('region', { name: 'Principale' }))
+    const rounds = bracket.getAllByRole('heading', { level: 3 })
+    expect(rounds.map((heading) => heading.textContent)).toEqual(['Quarts', 'Demies', 'Finale'])
+    const columns = bracket.getAllByRole('group')
+    expect(columns.map((column) => within(column).getAllByRole('article').length)).toEqual([4, 2, 1])
+    expect(screen.queryByRole('region', { name: 'Consolante' })).not.toBeInTheDocument()
+    expect(bracket.getByText('7 / 7 matchs joués')).toBeInTheDocument()
+    expect(bracket.queryByRole('button')).not.toBeInTheDocument()
+
+    const finalCard = within(within(columns[2]).getByRole('article'))
+    expect(finalCard.getByText('21')).toBeInTheDocument()
+    expect(finalCard.getByText('18')).toBeInTheDocument()
+    expect(finalCard.getByRole('img', { name: 'Vainqueur' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Tous les résultats' }))
+    expect(screen.getByRole('region', { name: 'Consolante' })).toBeInTheDocument()
+    expect(listPhasesStatisticsMock).not.toHaveBeenCalled()
+  })
+
+  it('shows an empty knockout state for a bracket without matches', () => {
     usePhasesMock.mockReturnValue({
       errorMessage: null,
       isLoading: false,
       phases: [{ id: 'phase-2', name: 'Bracket final', order: 2, type: 'BRACKET' }],
     })
-    // WHEN
+
     renderView()
 
-    // THEN
-    expect(screen.queryByText("Les résultats ne sont pas encore disponibles.")).not.toBeInTheDocument()
-    expect(screen.getByText("Aucune poule n'est disponible pour cette phase.")).toBeInTheDocument()
+    expect(screen.getByText('Aucun match à élimination directe n’est disponible pour cette équipe.')).toBeInTheDocument()
+    expect(screen.queryByText("Aucune poule n'est disponible pour cette phase.")).not.toBeInTheDocument()
   })
 })

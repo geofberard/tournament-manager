@@ -7,21 +7,22 @@ import { GameStatus, type Team } from '../../generated/api-client'
 import { TEAM_REFEREE_GAME_PATH } from '../../app/routes'
 import type { Game } from '../../services/gamesService'
 import { formatGameTime, getGameTeams, getTeamPoints, getWinnerId, hasScore } from '../../services/courtSchedule'
-import type { DisplayedGameStatus } from '../../services/gameStatus'
+import { statusLabelByValue, type DisplayedGameStatus } from '../../services/gameStatus'
 
 type GameCardProps = {
   game: Game
-  currentTeam: Team
+  currentTeam?: Team
   displayedStatus: DisplayedGameStatus
   waitingGamesCount?: number
+  compact?: boolean
 }
 
-export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount }: GameCardProps) => {
+export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount, compact = false }: GameCardProps) => {
   const navigate = useNavigate()
   const refereeLabelId = useId()
   const teams = getGameTeams(game)
-  const isReferee = game.referee?.id === currentTeam.id
-  const isContestant = teams.some((team) => team.id === currentTeam.id)
+  const isReferee = currentTeam != null && game.referee?.id === currentTeam.id
+  const isContestant = teams.some((team) => team.id === currentTeam?.id)
   const isCompleted = game.status === GameStatus.Completed
   const isOngoing = !isCompleted && displayedStatus === 'in_progress'
   const showScore = isCompleted && hasScore(game)
@@ -48,7 +49,7 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
       component="article"
       variant="outlined"
       sx={{
-        borderRadius: 2.5,
+        borderRadius: compact ? 2 : 2.5,
         borderColor: 'divider',
         ...(isOngoing && { borderLeftWidth: 3, borderLeftColor: 'secondary.main' }),
         boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
@@ -57,9 +58,16 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
       <Stack
         component="header"
         spacing={0.5}
-        sx={{ px: 1.5, pt: 1.25, pb: 0.75, bgcolor: 'action.hover', borderBottom: 1, borderColor: 'divider' }}
+        sx={{
+          px: compact ? 1 : 1.5,
+          pt: compact ? 0.75 : 1.25,
+          pb: 0.75,
+          bgcolor: 'action.hover',
+          borderBottom: 1,
+          borderColor: 'divider',
+        }}
       >
-        {parentPhases.length > 0 ? (
+        {!compact && parentPhases.length > 0 ? (
           <Stack
             component="ol"
             role="list"
@@ -95,8 +103,14 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
         ) : null}
 
         <Stack direction="row" alignItems="flex-end" justifyContent="space-between" gap={0.75}>
-          <Typography sx={{ minWidth: 0, fontSize: '0.875rem', fontWeight: 800, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
-            {game.phase.name}
+          <Typography sx={{
+              minWidth: 0,
+              fontSize: compact ? '0.75rem' : '0.875rem',
+              fontWeight: 800,
+              lineHeight: 1.3,
+              overflowWrap: 'anywhere',
+            }}>
+            {compact ? statusLabelByValue[displayedStatus] : game.phase.name}
           </Typography>
           {game.court || time ? (
             <Stack
@@ -137,7 +151,7 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
         </Stack>
       </Stack>
 
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, px: 1.5, pt: 0.5, pb: 1.25 }}>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, px: compact ? 1 : 1.5, pt: 0.5, pb: compact ? 0.75 : 1.25 }}>
         {[teams[0], teams[1]].map((team, index) => {
           const isWinner = winnerId != null && team?.id === winnerId
           const points = team ? getTeamPoints(game, team.id) : null
@@ -149,7 +163,7 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
               sx={{
                 display: 'flex',
                 alignItems: 'stretch',
-                minHeight: 32,
+                minHeight: compact ? 28 : 32,
                 '& + li .MuiTypography-root': { borderTop: 1, borderColor: 'divider' },
               }}
             >
@@ -163,13 +177,13 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
                   py: 0.5,
                   mr: showScore ? 1 : 0,
                   overflowWrap: 'anywhere',
-                  fontSize: '0.9375rem',
+                  fontSize: compact ? '0.8125rem' : '0.9375rem',
                   lineHeight: 1.3,
                   fontWeight: isWinner ? 800 : 650,
                   color: winnerId && !isWinner ? 'text.secondary' : 'text.primary',
                 }}
               >
-                {team?.name ?? '?'}
+                {team?.name ?? (compact ? 'À déterminer' : '?')}
                 {isWinner ? (
                   <Box
                     component="span"
@@ -187,10 +201,10 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
                   sx={(theme) => ({
                     display: 'grid',
                     placeItems: 'center',
-                    flex: '0 0 2.75rem',
+                    flex: compact ? '0 0 2rem' : '0 0 2.75rem',
                     bgcolor: 'primary.main',
                     color: isWinner ? 'secondary.light' : 'primary.contrastText',
-                    fontSize: '1.0625rem',
+                    fontSize: compact ? '0.9375rem' : '1.0625rem',
                     fontVariantNumeric: 'tabular-nums',
                     fontWeight: 850,
                     ...(index === 0
@@ -223,7 +237,7 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
           gap={0.75}
           sx={(theme) => ({
             width: '100%',
-            px: waitingLabel ? 1.25 : 1.5,
+            px: compact ? 1 : waitingLabel ? 1.25 : 1.5,
             py: 0.75,
             borderTop: 1,
             borderColor: 'divider',
