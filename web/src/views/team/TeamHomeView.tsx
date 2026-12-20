@@ -15,7 +15,7 @@ import {
   TEAM_RESULTS_PATH,
   TEAM_TERRAINS_PATH,
 } from '../../app/routes'
-import poster from '../../assets/volley-poster.svg'
+import christmasTree from '../../assets/team-christmas-tree.png'
 import { useGames } from '../../hooks/useGames'
 import { formatGameTime, getGameTeams } from '../../services/courtSchedule'
 import { getDisplayedGameStatus } from '../../services/gameStatus'
@@ -89,7 +89,7 @@ export const TeamHomeView = ({ currentTeam }: TeamHomeViewProps) => {
   return (
     <div className="team-home">
       <header className="team-home__hero">
-        <img src={poster} className="team-home__poster" alt="" />
+        <img src={christmasTree} className="team-home__poster" alt="" />
         <p className="team-home__tournament">Tournoi SCUF Volley</p>
         <h1>À vous<br /> de jouer.</h1>
         <p className="team-home__team">{currentTeam.name}</p>
