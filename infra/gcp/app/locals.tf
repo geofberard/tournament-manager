@@ -10,6 +10,7 @@ locals {
     "secretmanager.googleapis.com",
     "serviceusage.googleapis.com",
     "sqladmin.googleapis.com",
+    "storage.googleapis.com",
   ])
 
   cors_allowed_origins_csv = join(",", distinct(concat(var.cors_allowed_origins, [

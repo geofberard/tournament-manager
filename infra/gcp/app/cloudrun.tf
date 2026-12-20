@@ -32,6 +32,16 @@ resource "google_cloud_run_v2_service" "api" {
       }
 
       env {
+        name  = "APP_TEAM_PHOTOS_BACKEND"
+        value = "gcs"
+      }
+
+      env {
+        name  = "APP_TEAM_PHOTOS_BUCKET"
+        value = google_storage_bucket.team_photos.name
+      }
+
+      env {
         name  = "APP_CORS_ALLOWED_ORIGINS"
         value = local.cors_allowed_origins_csv
       }
@@ -74,6 +84,7 @@ resource "google_cloud_run_v2_service" "api" {
   }
 
   depends_on = [
+    google_storage_bucket_iam_member.cloud_run_team_photos,
     google_project_iam_member.cloud_run_cloudsql_client,
     google_secret_manager_secret_iam_member.cloud_run_database_password,
     google_secret_manager_secret_iam_member.cloud_run_admin_password,

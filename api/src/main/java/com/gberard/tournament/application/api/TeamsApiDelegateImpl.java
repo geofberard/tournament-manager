@@ -3,15 +3,16 @@ package com.gberard.tournament.application.api;
 import static org.springframework.http.HttpStatus.CREATED;
 
 import com.gberard.tournament.application.mapper.TeamMapper;
+import com.gberard.tournament.application.photo.TeamPhotoService;
 import com.gberard.tournament.domain.port.input.TeamService;
 import com.gberard.tournament.generated.api.TeamsApiDelegate;
 import com.gberard.tournament.generated.model.CreateTeamRequest;
 import com.gberard.tournament.generated.model.Team;
 import com.gberard.tournament.generated.model.UpdateTeamRequest;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -20,8 +21,13 @@ import jakarta.persistence.EntityNotFoundException;
 @Service
 public class TeamsApiDelegateImpl implements TeamsApiDelegate {
 
-    @Autowired
-    public TeamService teamService;
+    private final TeamService teamService;
+    private final TeamPhotoService photos;
+
+    public TeamsApiDelegateImpl(TeamService teamService, TeamPhotoService photos) {
+        this.teamService = teamService;
+        this.photos = photos;
+    }
 
     @Override
     public ResponseEntity<Team> createTeam(CreateTeamRequest createTeamRequest) {
@@ -31,8 +37,11 @@ public class TeamsApiDelegateImpl implements TeamsApiDelegate {
     }
 
     @Override
+    @Transactional
     public ResponseEntity<Void> deleteTeam(String teamId) {
-        teamService.delete(findTeamOrThrow(teamId));
+        var team = findTeamOrThrow(teamId);
+        photos.checkTeamDeletion(teamId);
+        teamService.delete(team);
         return ResponseEntity.noContent().build();
     }
 

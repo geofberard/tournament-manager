@@ -5,7 +5,11 @@ public class TeamInUseException extends RuntimeException {
     private final String teamId;
 
     public TeamInUseException(String teamId) {
-        super("Team " + teamId + " is still referenced by existing games");
+        this(teamId, "Team " + teamId + " is still referenced by existing games");
+    }
+
+    public TeamInUseException(String teamId, String message) {
+        super(message);
         this.teamId = teamId;
     }
 

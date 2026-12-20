@@ -30,7 +30,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/admin/auth/**").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/games/*/score").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/team-photos/**", "/api/teams/*/photos/**")
+                        .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/team-photos").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/team-photos/*").permitAll()
                         .requestMatchers("/api/**").hasRole("ADMIN")
                         .anyRequest().permitAll()
                 )

@@ -45,6 +45,8 @@ tags:
   - name: Phases
     description: |
       Gestion et consultation des phases du tournoi.
+  - name: TeamPhotos
+    description: Consultation publique et gestion des photos d’équipe.
   - name: AdminAuth
     description: |
       Authentification de la zone d'administration via session HTTP.
@@ -165,7 +167,7 @@ paths:
         '409':
           description: |
             L'équipe ne peut pas être supprimée car elle est encore référencée
-            par un ou plusieurs matchs.
+            par un ou plusieurs matchs, ou possède encore une photo.
           content:
             application/json:
               schema:
@@ -175,6 +177,171 @@ paths:
                   value:
                     code: TEAM_IN_USE
                     message: Team team_1 is still referenced by existing games
+
+  /api/team-photos:
+    get:
+      tags: [TeamPhotos]
+      operationId: listTeamPhotos
+      summary: Lister les photos de toutes les équipes
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: Photos et liens de téléchargement via l’API.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamPhoto'
+        '401':
+          $ref: '#/components/responses/AdminSessionRequired'
+    post:
+      tags: [TeamPhotos]
+      operationId: uploadTeamPhoto
+      summary: Ajouter la photo d’une équipe
+      description: Accepte un seul fichier JPEG, PNG ou WebP, jusqu’à 10 Mio et 25 mégapixels.
+      parameters:
+        - $ref: '#/components/parameters/TeamPhotoTeamId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Photo enregistrée
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamPhoto'
+        '400':
+          description: En-tête X-Team-Id manquant ou requête multipart invalide.
+        '404':
+          description: Équipe inconnue.
+        '409':
+          description: L’équipe a déjà une photo.
+        '413':
+          description: Fichier trop volumineux.
+        '415':
+          description: Format d’image non pris en charge.
+
+  /api/team-photos/{photoId}:
+    delete:
+      tags: [TeamPhotos]
+      operationId: deleteTeamPhoto
+      summary: Supprimer une photo par son identifiant
+      description: L’identifiant transmis dans X-Team-Id doit correspondre à l’équipe propriétaire de la photo.
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/TeamPhotoTeamId'
+      responses:
+        '204':
+          description: Photo supprimée
+        '400':
+          description: En-tête X-Team-Id manquant ou vide.
+        '403':
+          description: L’équipe désignée ne possède pas cette photo.
+        '404':
+          description: Équipe ou photo introuvable.
+
+  /api/team-photos/{photoId}/file:
+    get:
+      tags: [TeamPhotos]
+      operationId: downloadTeamPhoto
+      summary: Télécharger la photo d’une équipe
+      security:
+        - adminSession: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Image envoyée en flux par l’API.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/AdminSessionRequired'
+        '404':
+          description: Photo ou fichier introuvable.
+
+  /api/teams/{teamId}/photos:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    get:
+      tags: [TeamPhotos]
+      operationId: listPhotosForTeam
+      summary: Lister les photos d’une équipe
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: Liste vide ou contenant la photo de l’équipe
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1
+                items:
+                  $ref: '#/components/schemas/TeamPhoto'
+        '401':
+          $ref: '#/components/responses/AdminSessionRequired'
+        '404':
+          description: Équipe ou photo introuvable.
+
+  /api/teams/{teamId}/photos/{photoId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [TeamPhotos]
+      operationId: getTeamPhoto
+      summary: Récupérer une photo par son identifiant
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: Métadonnées et lien de téléchargement via l’API.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamPhoto'
+        '401':
+          $ref: '#/components/responses/AdminSessionRequired'
+        '404':
+          description: Équipe ou photo introuvable.
 
   /api/phases:
     get:
@@ -664,7 +831,21 @@ paths:
           description: Session admin fermee
 
 components:
+  securitySchemes:
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: __session
   parameters:
+    TeamPhotoTeamId:
+      name: X-Team-Id
+      in: header
+      required: true
+      description: Identifiant de l’équipe qui dépose ou supprime la photo.
+      schema:
+        type: string
+        minLength: 1
+
     TeamId:
       name: teamId
       in: path
@@ -702,6 +883,9 @@ components:
           value: phase_1
 
   responses:
+    AdminSessionRequired:
+      description: Session administrateur requise.
+
     BadRequest:
       description: Requête invalide
       content:
@@ -727,6 +911,29 @@ components:
                 message: The requested resource does not exist
 
   schemas:
+    TeamPhoto:
+      type: object
+      required: [id, teamId, teamName, url, contentType, sizeBytes, createdAt]
+      properties:
+        id:
+          type: string
+        teamId:
+          type: string
+        teamName:
+          type: string
+          description: Nom actuel de l’équipe.
+        url:
+          type: string
+          description: Chemin de téléchargement du fichier via l’API, avec la session administrateur.
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+
     AdminLoginRequest:
       type: object
       description: Payload utilise pour se connecter a la zone admin.
