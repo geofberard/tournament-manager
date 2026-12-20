@@ -1,5 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameStatus } from '../../generated/api-client'
 import * as useGamesModule from '../../hooks/useGames'
@@ -7,6 +9,8 @@ import * as usePhasesModule from '../../hooks/usePhases'
 import * as useTeamsModule from '../../hooks/useTeams'
 import * as gamesServiceModule from '../../services/gamesService'
 import { AdminGamesView } from './AdminGamesView'
+
+const render = (view: ReactElement) => renderView(view, { wrapper: MemoryRouter })
 
 vi.mock('../../hooks/useGames', () => ({
   useGames: vi.fn(),
@@ -106,11 +110,18 @@ describe('AdminGamesView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Colonnes' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Terrain' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Arbitre' }))
+    const arbitration = screen.getByRole('checkbox', { name: 'Arbitrer' })
+    expect(arbitration).toBeEnabled()
+    fireEvent.click(arbitration)
     table.unmount()
 
     render(<AdminGamesView />)
     expect(screen.queryByRole('columnheader', { name: /Terrain/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: /Arbitre/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /^Arbitre\b/ })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Arbitrer' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Colonnes' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Arbitrer' }))
+    expect(screen.getByRole('columnheader', { name: 'Arbitrer' })).toBeInTheDocument()
   })
 
   it('filters a whole phase branch and drops hidden selections, including after reset', async () => {

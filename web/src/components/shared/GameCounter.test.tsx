@@ -11,7 +11,7 @@ const renderCounter = (game: Game) =>
     <ThemeProvider theme={createTheme()}>
       <MemoryRouter initialEntries={['/']}>
         <AlertProvider>
-          <GameCounter game={game} matchDetails={null} renderHeader={(fullscreenAction) => fullscreenAction} />
+          <GameCounter game={game} matchDetails={null} renderHeader={(fullscreenAction) => fullscreenAction} returnPath="/team/games" />
         </AlertProvider>
       </MemoryRouter>
     </ThemeProvider>,

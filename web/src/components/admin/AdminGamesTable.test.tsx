@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameStatus } from '../../generated/api-client'
 import type { Game } from '../../services/gamesService'
@@ -57,7 +58,7 @@ const renderTable = (
   }
   return render(
     <ThemeProvider theme={createTheme()}>
-      <Table />
+      <MemoryRouter><Table /></MemoryRouter>
     </ThemeProvider>,
   )
 }
@@ -170,6 +171,25 @@ describe('AdminGamesTable', () => {
 
     // THEN
     expect(screen.getByRole('textbox', { name: 'Score Tigres' })).toBeInTheDocument()
+    expect(onGameClick).not.toHaveBeenCalled()
+  })
+
+  it('puts arbitration after selection even with a saved column order, without opening the row editor', () => {
+    localStorage.setItem('admin-games-grid-state-v1', JSON.stringify({
+      columns: {
+        columnVisibilityModel: { phase: false },
+        orderedFields: ['__check__', 'court', 'time'],
+      },
+    }))
+    const onGameClick = vi.fn()
+    renderTable([game], onGameClick)
+
+    expect(screen.getAllByRole('columnheader')[1]).toHaveTextContent('Arbitrer')
+    expect(screen.getAllByRole('columnheader')[2]).toHaveTextContent('Terrain')
+    const refereeLink = screen.getByRole('link', { name: 'Arbitrer le match Tigres – Lynx' })
+    expect(refereeLink).toHaveAttribute('href', '/admin/referee/game/game-1')
+    fireEvent.click(refereeLink)
+
     expect(onGameClick).not.toHaveBeenCalled()
   })
 

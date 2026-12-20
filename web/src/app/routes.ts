@@ -31,6 +31,7 @@ export const ADMIN_PHASES_PATH = '/admin/phases'
 export const ADMIN_TEAMS_PATH = '/admin/teams'
 export const ADMIN_COURTS_PATH = '/admin/courts'
 export const ADMIN_RESULTS_PATH = '/admin/results'
+export const ADMIN_REFEREE_GAME_PATH = '/admin/referee/game/:id'
 
 export type AppRoute = {
   icon?: SvgIconComponent

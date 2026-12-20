@@ -14,11 +14,12 @@ type GameCounterProps = {
   game: Game
   matchDetails: ReactNode
   renderHeader: (fullscreenAction: ReactNode) => ReactNode
+  returnPath: string
 }
 
 const MAX_SCORE = 2_147_483_647
 
-export const GameCounter = ({ game, matchDetails, renderHeader }: GameCounterProps) => {
+export const GameCounter = ({ game, matchDetails, renderHeader, returnPath }: GameCounterProps) => {
   const [scores, setScores] = usePersistedState<Record<string, number>>(
     `tournament-game-${game.id}-scores`, 
     game?.score?.pointsByTeam ?? {}
@@ -96,7 +97,7 @@ export const GameCounter = ({ game, matchDetails, renderHeader }: GameCounterPro
       const pointsByTeam = Object.fromEntries(contestants.map((team) => [team.id, scores[team.id] ?? 0]))
       await upsertGameScore(game.id, pointsByTeam)
       showAlert('Score enregistré avec succes', 'success');
-      navigate('/team/games', {
+      navigate(returnPath, {
         replace: true,
       })
     } catch (error) {

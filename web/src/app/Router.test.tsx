@@ -12,6 +12,7 @@ import {
   ADMIN_PHASES_PATH,
   ADMIN_TEAMS_PATH,
   ADMIN_COURTS_PATH,
+  ADMIN_REFEREE_GAME_PATH,
   ADMIN_RESULTS_PATH,
   PUBLIC_HOME_PATH,
   TEAM_REFEREE_GAME_PATH,
@@ -26,6 +27,7 @@ import * as useAdminSessionModule from '../hooks/useAdminSession'
 import * as usePhasesModule from '../hooks/usePhases'
 import * as useTeamsModule from '../hooks/useTeams'
 import * as statisticsService from '../services/statisticsService'
+import * as gamesService from '../services/gamesService'
 
 vi.mock('../hooks/useTeamLogin', () => ({
   useTeamLogin: vi.fn(),
@@ -561,5 +563,91 @@ describe('Router', () => {
     expect(screen.getByRole('textbox', { name: 'Score de Lions' })).toHaveValue('0')
     expect(screen.getByText(/Terrain 1/)).toBeInTheDocument()
     expect(screen.getByText(/Phase Finale/)).toBeInTheDocument()
+  })
+
+  it('lets an admin without a team reopen and score a completed final using the shared scoreboard', async () => {
+    const final: Game = {
+      id: 'admin-final',
+      phase: { id: 'phase-final', name: 'Finale', order: 1, type: 'BRACKET' },
+      court: 'Central',
+      status: GameStatus.Completed,
+      contestants: new Set([
+        { id: 'a', name: 'Tigres' },
+        { id: 'b', name: 'Lions' },
+      ]),
+      referee: { id: 'c', name: 'Aigles' },
+      score: { pointsByTeam: { a: 20, b: 19 } },
+    }
+
+    setPath(ADMIN_GAMES_PATH)
+    useTeamLoginMock.mockReturnValue({
+      clearTeamSelection: vi.fn(),
+      currentTeam: null,
+      handleTeamChange: vi.fn(),
+    })
+    useAdminSessionMock.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      username: 'admin',
+    })
+    useGamesMock.mockReturnValue({
+      errorMessage: null,
+      isLoading: false,
+      games: [final, { ...final, id: 'other-game', court: 'Annexe' }],
+    })
+    useGameMock.mockReturnValue({ errorMessage: null, isLoading: false, game: final })
+    const saveScore = vi.spyOn(gamesService, 'upsertGameScore').mockResolvedValue({ pointsByTeam: { a: 22, b: 19 } })
+    const gridKey = 'admin-games-grid-state-v1'
+    const previousGridState = localStorage.getItem(gridKey)
+    localStorage.setItem(gridKey, JSON.stringify({ filters: { courts: ['Central'] } }))
+
+    try {
+      renderRouter()
+      expect(screen.getByText('1 match sur 2')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('link', { name: 'Arbitrer le match Tigres – Lions' }))
+
+      expect(window.location.pathname).toBe(ADMIN_REFEREE_GAME_PATH.replace(':id', final.id))
+      expect(useGameMock).toHaveBeenCalledWith(final.id)
+      const scoreInput = screen.getByRole('textbox', { name: 'Score de Tigres' })
+      expect(scoreInput).toHaveValue('20')
+      fireEvent.change(scoreInput, { target: { value: '21' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Plein écran' }))
+      fireEvent.click(screen.getByRole('button', { name: /ajouter un point à tigres/i }))
+      expect(screen.getByTestId('score-a')).toHaveTextContent('22')
+      fireEvent.click(screen.getByRole('button', { name: /quitter le mode plein écran/i }))
+      fireEvent.click(screen.getByRole('button', { name: 'Valider le score' }))
+
+      expect(await screen.findByRole('columnheader', { name: 'Arbitrer' })).toBeInTheDocument()
+      expect(window.location.pathname).toBe(ADMIN_GAMES_PATH)
+      expect(screen.getByText('1 match sur 2')).toBeInTheDocument()
+      expect(saveScore).toHaveBeenCalledWith(final.id, { a: 22, b: 19 })
+    } finally {
+      saveScore.mockRestore()
+      if (previousGridState === null) localStorage.removeItem(gridKey)
+      else localStorage.setItem(gridKey, previousGridState)
+    }
+  })
+
+  it('requires an admin session to open the admin referee page directly', () => {
+    setPath(ADMIN_REFEREE_GAME_PATH.replace(':id', 'game-1'))
+    useTeamLoginMock.mockReturnValue({
+      clearTeamSelection: vi.fn(),
+      currentTeam: { id: 'team-2', name: 'Tigres' },
+      handleTeamChange: vi.fn(),
+    })
+    useAdminSessionMock.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      username: null,
+    })
+
+    renderRouter()
+
+    expect(window.location.pathname).toBe(ADMIN_LOGIN_PATH)
+    expect(screen.queryByRole('button', { name: 'Valider le score' })).not.toBeInTheDocument()
   })
 })

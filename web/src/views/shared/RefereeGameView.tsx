@@ -8,12 +8,12 @@ import { PageTitle } from '../../components/shared/PageTitle'
 import { useGame } from '../../hooks/useGame'
 import { formatGameTime } from '../../services/courtSchedule'
 
-export const TeamRefereeGameView = () => {
+export const RefereeGameView = ({ returnPath }: { returnPath: string }) => {
   const { id } = useParams<{ id?: string }>()
   const { game, isLoading } = useGame(id) ?? { game: null, isLoading: false }
 
   if (!id || (!isLoading && !game)) {
-    return <Navigate to="/team/games" replace />
+    return <Navigate to={returnPath} replace />
   }
 
   const parentPhases = game?.phasePath?.filter((phase) => phase.id !== game.phase?.id) ?? []
@@ -31,6 +31,7 @@ export const TeamRefereeGameView = () => {
         <GameCounter
           key={game.id}
           game={game}
+          returnPath={returnPath}
           renderHeader={(scorekeeperAction) => (
             <PageTitle title="Arbitrage" icon={<SportsVolleyballOutlinedIcon />} actions={scorekeeperAction} />
           )}

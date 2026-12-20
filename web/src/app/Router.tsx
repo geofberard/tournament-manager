@@ -10,7 +10,9 @@ import {
   ADMIN_GAMES_PATH,
   ADMIN_HOME_PATH,
   ADMIN_LOGIN_PATH,
+  ADMIN_REFEREE_GAME_PATH,
   PUBLIC_HOME_PATH,
+  TEAM_GAMES_PATH,
   TEAM_HOME_PATH,
   TEAM_LOGIN_PATH,
   teamRoutes,
@@ -33,7 +35,7 @@ import { AdminRankingsView } from '../views/admin/AdminRankingsView'
 import { TeamGamesView } from '../views/team/TeamGamesView'
 import { TeamHomeView } from '../views/team/TeamHomeView'
 import { TeamResultsView } from '../views/team/TeamResultsView'
-import { TeamRefereeGameView } from '../views/team/TeamRefereeGameView'
+import { RefereeGameView } from '../views/shared/RefereeGameView'
 import { TeamTerrainView } from '../views/team/TeamTerrainView'
 import { TeamBuvetteView } from '../views/team/TeamBuvetteView'
 
@@ -101,7 +103,7 @@ const AdminProtectedLayout = ({ onLogout, username }: AdminProtectedLayoutProps)
       subtitle={username ?? undefined}
       actionIcon={<LogoutIcon />}
       pages={adminRoutes}
-      currentPath={location.pathname}
+      currentPath={matchPath(ADMIN_REFEREE_GAME_PATH, location.pathname) ? ADMIN_GAMES_PATH : location.pathname}
       onNavigate={handleNavigate}
       actionLabel="Se déconnecter"
       onActionClick={() => {
@@ -185,7 +187,10 @@ const AppRoutes = ({ adminSession, teamSession }: AppRoutesProps) => {
         <Route path="games" element={<TeamGamesView currentTeam={currentTeam ?? undefined!} />} />
         <Route path="terrains" element={<TeamTerrainView />} />
         <Route path="food" element={<TeamBuvetteView />} />
-        <Route path="referee/game/:id" element={<TeamRefereeGameView />} />
+        <Route
+          path="referee/game/:id"
+          element={<RefereeGameView returnPath={TEAM_GAMES_PATH} />}
+        />
       </Route>
 
       <Route
@@ -214,6 +219,8 @@ const AppRoutes = ({ adminSession, teamSession }: AppRoutesProps) => {
       >
         <Route index element={<Navigate to={ADMIN_GAMES_PATH} replace />} />
         <Route path="games" element={<AdminGamesView />} />
+        <Route path="referee" element={<Navigate to={ADMIN_GAMES_PATH} replace />} />
+        <Route path={ADMIN_REFEREE_GAME_PATH} element={<RefereeGameView returnPath={ADMIN_GAMES_PATH} />} />
         <Route path="phases" element={<AdminPhasesView />} />
         <Route path="teams" element={<AdminTeamsView />} />
         <Route path="courts" element={<AdminTerrainsView />} />

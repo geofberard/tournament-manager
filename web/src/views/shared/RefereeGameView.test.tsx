@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { TeamRefereeGameView } from './TeamRefereeGameView'
+import { RefereeGameView } from './RefereeGameView'
 import type { Game } from '../../services/apiClient'
 
 vi.mock('../../hooks/useGame', () => ({
@@ -42,14 +42,14 @@ const renderWithRoute = (path: string, routePath: string) =>
     <ThemeProvider theme={createTheme()}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path={routePath} element={<TeamRefereeGameView />} />
+          <Route path={routePath} element={<RefereeGameView returnPath="/team/games" />} />
           <Route path="/team/games" element={<div>Liste des matchs</div>} />
         </Routes>
       </MemoryRouter>
     </ThemeProvider>,
   )
 
-describe('TeamRefereeGameView', () => {
+describe('RefereeGameView', () => {
   afterEach(() => {
     cleanup()
     vi.resetAllMocks()
@@ -61,7 +61,7 @@ describe('TeamRefereeGameView', () => {
       <ThemeProvider theme={createTheme()}>
         <MemoryRouter initialEntries={['/team/referee/game']}>
           <Routes>
-            <Route path="/team/referee/game" element={<TeamRefereeGameView />} />
+            <Route path="/team/referee/game" element={<RefereeGameView returnPath="/team/games" />} />
             <Route path="/team/games" element={<div>Liste des matchs</div>} />
           </Routes>
         </MemoryRouter>
