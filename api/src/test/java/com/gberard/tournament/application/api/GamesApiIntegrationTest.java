@@ -118,6 +118,21 @@ class GamesApiIntegrationTest {
     }
 
     @Test
+    void shouldReturnBadRequestForAStartTimeAlone() throws Exception {
+        // GIVEN
+        String parentId = createPoolPhase();
+        var request = multiPoolRequest(parentId);
+        request.remove(Set.of("gameDurationMinutes", "breakDurationMinutes"));
+
+        // WHEN
+        HttpResponse<String> response = send("/api/games/batch/pools", "POST", request.toString());
+
+        // THEN
+        assertEquals(400, response.statusCode(), response.body());
+        assertEquals(0, countChildPhases(parentId));
+    }
+
+    @Test
     void shouldReturnNotFoundForAnUnknownTeam() throws Exception {
         // GIVEN
         String parentId = createPoolPhase();

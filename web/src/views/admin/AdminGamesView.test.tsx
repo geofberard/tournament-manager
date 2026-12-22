@@ -29,6 +29,7 @@ vi.mock('../../services/gamesService', async (importOriginal) => {
 
   return {
     ...original,
+    generateMultiPoolGames: vi.fn(),
     generatePoolGames: vi.fn(),
     bulkUpdateGames: vi.fn(),
     deleteGame: vi.fn(),
@@ -38,13 +39,15 @@ vi.mock('../../services/gamesService', async (importOriginal) => {
   }
 })
 
+const { mutateMock } = vi.hoisted(() => ({ mutateMock: vi.fn().mockResolvedValue(undefined) }))
+
 vi.mock('swr', async (importOriginal) => {
   const original = await importOriginal<typeof import('swr')>()
 
   return {
     ...original,
     useSWRConfig: () => ({
-      mutate: vi.fn().mockResolvedValue(undefined),
+      mutate: mutateMock,
     }),
   }
 })
@@ -52,6 +55,7 @@ vi.mock('swr', async (importOriginal) => {
 const useGamesMock = vi.mocked(useGamesModule.useGames)
 const usePhasesMock = vi.mocked(usePhasesModule.usePhases)
 const useTeamsMock = vi.mocked(useTeamsModule.useTeams)
+const generateMultiPoolGamesMock = vi.mocked(gamesServiceModule.generateMultiPoolGames)
 const generatePoolGamesMock = vi.mocked(gamesServiceModule.generatePoolGames)
 const bulkUpdateGamesMock = vi.mocked(gamesServiceModule.bulkUpdateGames)
 const deleteGameMock = vi.mocked(gamesServiceModule.deleteGame)
@@ -96,6 +100,7 @@ describe('AdminGamesView', () => {
       ],
     })
     bulkUpdateGamesMock.mockResolvedValue([game])
+    generateMultiPoolGamesMock.mockResolvedValue([game])
     generatePoolGamesMock.mockResolvedValue([game])
     deleteGameScoreMock.mockResolvedValue(undefined)
     deleteGameMock.mockResolvedValue(undefined)
@@ -344,7 +349,7 @@ describe('AdminGamesView', () => {
       </ThemeProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter des matchs' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: "Créer les matchs d'une poule" }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Créer une poule' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Terrain' }), {
       target: { value: 'Terrain 1' },
     })
@@ -369,6 +374,41 @@ describe('AdminGamesView', () => {
       ),
     )
     expect(screen.queryByRole('heading', { name: "Matchs d'une poule" })).not.toBeInTheDocument()
+  }, 10_000)
+
+  it('should refresh the games and phases after creating multiple pools', async () => {
+    // GIVEN
+    useGamesMock.mockReturnValue({ games: [], isLoading: false, errorMessage: null })
+    useTeamsMock.mockReturnValue({
+      errorMessage: null,
+      isLoading: false,
+      teams: [
+        { id: 'team-1', name: 'Tigres' },
+        { id: 'team-2', name: 'Lynx' },
+        { id: 'team-3', name: 'Aigles' },
+        { id: 'team-4', name: 'Renards' },
+      ],
+    })
+    render(<AdminGamesView />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter des matchs' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Créer plusieurs poules' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Phase parente' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Brassage' }))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Équipes par poule' }), { target: { value: '2' } })
+    for (const name of ['Tigres', 'Lynx', 'Aigles', 'Renards']) {
+      fireEvent.click(screen.getByRole('checkbox', { name }))
+    }
+    fireEvent.change(screen.getByRole('textbox', { name: 'Terrain de la poule 1' }), { target: { value: 'Terrain 1' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Terrain de la poule 2' }), { target: { value: 'Terrain 2' } })
+
+    // WHEN
+    fireEvent.click(screen.getByRole('button', { name: 'Créer les poules' }))
+
+    // THEN
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Créer plusieurs poules' })).not.toBeInTheDocument())
+    expect(generateMultiPoolGamesMock).toHaveBeenCalledOnce()
+    expect(mutateMock).toHaveBeenCalledWith('/api/phases')
+    expect(mutateMock).toHaveBeenCalledWith('/api/games', expect.any(Function), { revalidate: false })
   }, 10_000)
 
   it('should open the update drawer with selected game values', () => {

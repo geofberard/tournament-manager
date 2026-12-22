@@ -1,11 +1,12 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { getGameById, listGames, generatePoolGames, bulkUpdateGames, deleteGame } from './gamesService'
+import { getGameById, listGames, generateMultiPoolGames, generatePoolGames, bulkUpdateGames, deleteGame } from './gamesService'
 import type { Game } from './apiClient'
 
 vi.mock('./apiClient', () => ({
   gamesApi: {
     listGames: vi.fn(),
     getGameById: vi.fn(),
+    generateMultiPoolGames: vi.fn(),
     generatePoolGames: vi.fn(),
     bulkUpdateGames: vi.fn(),
     deleteGame: vi.fn(),
@@ -122,5 +123,26 @@ describe('gamesService', () => {
       generatePoolGamesRequest: payload,
     })
     expect(result).toBe(createdGames)
+  })
+
+  it('should forward multi-pool generation to the generated client', async () => {
+    // GIVEN
+    const payload = {
+      parentPhaseId: 'phase-1',
+      teamIds: ['team-4', 'team-1', 'team-2', 'team-3'],
+      teamsPerPool: 2,
+      randomizeTeams: false,
+      assignReferees: false,
+      pools: [{ name: 'Poule A', court: 'Central' }, { name: 'Poule B', court: 'Annexe' }],
+    }
+    const games = [{ id: 'game-1' }]
+    gamesApiMock.generateMultiPoolGames.mockResolvedValueOnce(games as never)
+
+    // WHEN
+    const result = await generateMultiPoolGames(payload)
+
+    // THEN
+    expect(gamesApiMock.generateMultiPoolGames).toHaveBeenCalledWith({ generateMultiPoolGamesRequest: payload })
+    expect(result).toBe(games)
   })
 })

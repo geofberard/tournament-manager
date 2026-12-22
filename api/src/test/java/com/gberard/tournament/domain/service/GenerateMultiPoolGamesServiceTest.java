@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -121,10 +122,28 @@ class GenerateMultiPoolGamesServiceTest {
         verify(phaseRepository).save(poolPhase(null, POOL_B.name(), 7));
     }
 
-    @Test
-    void shouldPassSchedulingAndRefereeOptionsToThePoolPlanner() {
+    @ParameterizedTest
+    @CsvSource(useHeadersInDisplayName = true, textBlock = """
+            start, matchDuration, breakDuration, assignReferees
+            false, false, false, false
+            false, false, false, true
+            false, false, true,  false
+            false, false, true,  true
+            false, true,  false, false
+            false, true,  false, true
+            false, true,  true,  false
+            false, true,  true,  true
+            true,  true,  true,  false
+            true,  true,  true,  true
+            """)
+    void shouldPassValidTimingAndRefereeOptionsToThePoolPlanner(
+            boolean hasStart, boolean hasMatchDuration, boolean hasBreakDuration, boolean assignReferees
+    ) {
         // GIVEN
-        Command command = new Command(PARENT.id(), START, MATCH, BREAK, TEAM_IDS, false, 4, true, List.of(POOL_A));
+        LocalDateTime start = hasStart ? START : null;
+        Duration match = hasMatchDuration ? MATCH : null;
+        Duration pause = hasBreakDuration ? BREAK : null;
+        Command command = new Command(PARENT.id(), start, match, pause, TEAM_IDS, false, 4, assignReferees, List.of(POOL_A));
         stubParentAndTeams(TEAMS);
         Phase phase = stubPhaseCreation(POOL_A, 1, "pool-a");
 
@@ -132,7 +151,34 @@ class GenerateMultiPoolGamesServiceTest {
         service.generate(command);
 
         // THEN
-        verify(poolGamePlanningService).plan(phase, TEAMS, START, MATCH, BREAK, POOL_A.court(), true);
+        verify(poolGamePlanningService).plan(phase, TEAMS, start, match, pause, POOL_A.court(), assignReferees);
+    }
+
+    @ParameterizedTest
+    @CsvSource(useHeadersInDisplayName = true, textBlock = """
+            matchDuration, breakDuration, assignReferees
+            false, false, false
+            false, false, true
+            false, true,  false
+            false, true,  true
+            true,  false, false
+            true,  false, true
+            """)
+    void shouldRejectAStartTimeWithMissingDurations(
+            boolean hasMatchDuration, boolean hasBreakDuration, boolean assignReferees
+    ) {
+        // GIVEN
+        Duration match = hasMatchDuration ? MATCH : null;
+        Duration pause = hasBreakDuration ? BREAK : null;
+        Command command = new Command(PARENT.id(), START, match, pause, TEAM_IDS, false, 4, assignReferees, List.of(POOL_A));
+
+        // WHEN
+        Throwable error = catchThrowable(() -> service.generate(command));
+
+        // THEN
+        assertThat(error).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Match and break durations are required when startTime is provided");
+        verifyNoInteractions(phaseRepository, teamRepository, poolGamePlanningService, gameRepository);
     }
 
     @Test
@@ -235,8 +281,6 @@ class GenerateMultiPoolGamesServiceTest {
                         "requires a name and a court"),
                 Arguments.of("blank court", command(TEAM_IDS, false, 2, false, List.of(new Pool(POOL_A.name(), " "), POOL_B)),
                         "requires a name and a court"),
-                Arguments.of("missing match duration", scheduledCommand(null, BREAK), "durations are required"),
-                Arguments.of("missing break duration", scheduledCommand(MATCH, null), "durations are required"),
                 Arguments.of("zero match duration", scheduledCommand(Duration.ZERO, BREAK), "must be positive"),
                 Arguments.of("negative break duration", scheduledCommand(MATCH, BREAK.negated()), "must not be negative")
         );
