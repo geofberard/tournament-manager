@@ -68,7 +68,7 @@ class GamesApiIntegrationTest {
                 """.formatted(phaseId);
 
         // WHEN
-        HttpResponse<String> response = send("/api/games/bulk-create", "POST", requestBody);
+        HttpResponse<String> response = send("/api/games/batch/pool", "POST", requestBody);
 
         // THEN
         assertEquals(201, response.statusCode());
@@ -91,7 +91,7 @@ class GamesApiIntegrationTest {
             assertFalse(contestantIds(game).contains(game.path("referee").path("id").asText()));
         });
 
-        HttpResponse<String> duplicateResponse = send("/api/games/bulk-create", "POST", requestBody);
+        HttpResponse<String> duplicateResponse = send("/api/games/batch/pool", "POST", requestBody);
         assertEquals(400, duplicateResponse.statusCode());
     }
 

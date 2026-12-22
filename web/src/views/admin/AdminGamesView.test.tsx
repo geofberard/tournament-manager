@@ -29,7 +29,7 @@ vi.mock('../../services/gamesService', async (importOriginal) => {
 
   return {
     ...original,
-    bulkCreateGames: vi.fn(),
+    generatePoolGames: vi.fn(),
     bulkUpdateGames: vi.fn(),
     deleteGame: vi.fn(),
     deleteGameScore: vi.fn(),
@@ -52,7 +52,7 @@ vi.mock('swr', async (importOriginal) => {
 const useGamesMock = vi.mocked(useGamesModule.useGames)
 const usePhasesMock = vi.mocked(usePhasesModule.usePhases)
 const useTeamsMock = vi.mocked(useTeamsModule.useTeams)
-const bulkCreateGamesMock = vi.mocked(gamesServiceModule.bulkCreateGames)
+const generatePoolGamesMock = vi.mocked(gamesServiceModule.generatePoolGames)
 const bulkUpdateGamesMock = vi.mocked(gamesServiceModule.bulkUpdateGames)
 const deleteGameMock = vi.mocked(gamesServiceModule.deleteGame)
 const deleteGameScoreMock = vi.mocked(gamesServiceModule.deleteGameScore)
@@ -96,7 +96,7 @@ describe('AdminGamesView', () => {
       ],
     })
     bulkUpdateGamesMock.mockResolvedValue([game])
-    bulkCreateGamesMock.mockResolvedValue([game])
+    generatePoolGamesMock.mockResolvedValue([game])
     deleteGameScoreMock.mockResolvedValue(undefined)
     deleteGameMock.mockResolvedValue(undefined)
     updateGameMock.mockResolvedValue(game)
@@ -356,7 +356,7 @@ describe('AdminGamesView', () => {
 
     // THEN
     await waitFor(() =>
-      expect(bulkCreateGamesMock).toHaveBeenCalledWith(
+      expect(generatePoolGamesMock).toHaveBeenCalledWith(
         expect.objectContaining({
           assignReferees: false,
           breakDurationMinutes: undefined,

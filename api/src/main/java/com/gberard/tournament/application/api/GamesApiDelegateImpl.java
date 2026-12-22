@@ -25,11 +25,11 @@ import com.gberard.tournament.domain.port.input.PhaseService;
 import com.gberard.tournament.domain.port.input.TeamService;
 import com.gberard.tournament.domain.service.PoolGamePlanningService;
 import com.gberard.tournament.generated.api.GamesApiDelegate;
-import com.gberard.tournament.generated.model.BulkCreateGamesRequest;
 import com.gberard.tournament.generated.model.BulkGameChanges;
 import com.gberard.tournament.generated.model.BulkUpdateGamesRequest;
 import com.gberard.tournament.generated.model.CreateGameRequest;
 import com.gberard.tournament.generated.model.Game;
+import com.gberard.tournament.generated.model.GeneratePoolGamesRequest;
 import com.gberard.tournament.generated.model.UpdateGameRequest;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -51,9 +51,9 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
 
     @Override
     @Transactional
-    public ResponseEntity<List<Game>> bulkCreateGames(BulkCreateGamesRequest request) {
+    public ResponseEntity<List<Game>> generatePoolGames(GeneratePoolGamesRequest request) {
         Phase phase = findPhaseOrThrow(request.getPhaseId());
-        validateBulkCreateRequest(request, phase);
+        validateGeneratePoolGamesRequest(request, phase);
 
         if (!gameService.findByPhase(phase).isEmpty()) {
             throw new ResponseStatusException(
@@ -212,7 +212,7 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
         }
     }
 
-    private void validateBulkCreateRequest(BulkCreateGamesRequest request, Phase phase) {
+    private void validateGeneratePoolGamesRequest(GeneratePoolGamesRequest request, Phase phase) {
         if (phase.type().orElse(null) != PhaseType.POOL) {
             throw new ResponseStatusException(BAD_REQUEST, "Games can only be generated for a pool phase");
         }

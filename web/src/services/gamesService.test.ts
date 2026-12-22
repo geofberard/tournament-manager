@@ -1,12 +1,12 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { getGameById, listGames, bulkCreateGames, bulkUpdateGames, deleteGame } from './gamesService'
+import { getGameById, listGames, generatePoolGames, bulkUpdateGames, deleteGame } from './gamesService'
 import type { Game } from './apiClient'
 
 vi.mock('./apiClient', () => ({
   gamesApi: {
     listGames: vi.fn(),
     getGameById: vi.fn(),
-    bulkCreateGames: vi.fn(),
+    generatePoolGames: vi.fn(),
     bulkUpdateGames: vi.fn(),
     deleteGame: vi.fn(),
   },
@@ -112,14 +112,14 @@ describe('gamesService', () => {
       startTime: new Date('2026-06-20T09:00:00Z'),
       teamIds: new Set(['team-1', 'team-2', 'team-3']),
     }
-    gamesApiMock.bulkCreateGames.mockResolvedValueOnce(createdGames as never)
+    gamesApiMock.generatePoolGames.mockResolvedValueOnce(createdGames as never)
 
     // WHEN
-    const result = await bulkCreateGames(payload)
+    const result = await generatePoolGames(payload)
 
     // THEN
-    expect(gamesApiMock.bulkCreateGames).toHaveBeenCalledWith({
-      bulkCreateGamesRequest: payload,
+    expect(gamesApiMock.generatePoolGames).toHaveBeenCalledWith({
+      generatePoolGamesRequest: payload,
     })
     expect(result).toBe(createdGames)
   })

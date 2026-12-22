@@ -28,7 +28,7 @@ import { useTeams } from '../../hooks/useTeams'
 import { sortGamesByPosition } from '../../services/gameOrdering'
 import {
   bulkUpdateGames,
-  bulkCreateGames,
+  generatePoolGames,
   createGame,
   deleteGame,
   deleteGameScore,
@@ -40,7 +40,7 @@ import {
   type PoolGamesPayload,
 } from '../../services/gamesService'
 
-type GameDrawerMode = 'idle' | 'bulk-create' | 'bulk-update' | 'create' | 'update'
+type GameDrawerMode = 'idle' | 'generate-pool-games' | 'bulk-update' | 'create' | 'update'
 
 const emptyGameForm = (): GamePayload => ({
   contestantIds: new Set(),
@@ -115,7 +115,7 @@ export const AdminGamesView = () => {
     setSelectedGame(null)
   }
 
-  const openCreateDrawer = (mode: 'bulk-create' | 'create') => {
+  const openCreateDrawer = (mode: 'generate-pool-games' | 'create') => {
     setAddAnchor(null)
     setSelectedGame(null)
     setDrawerMode(mode)
@@ -147,7 +147,7 @@ export const AdminGamesView = () => {
   }
 
   const saveCreatedPoolGames = async (payload: PoolGamesPayload) => {
-    const createdGames = await bulkCreateGames(payload)
+    const createdGames = await generatePoolGames(payload)
     await mutate(
       '/api/games',
       (currentGames: Game[] | undefined) => sortGamesByPosition([...(currentGames ?? []), ...createdGames]),
@@ -264,7 +264,7 @@ export const AdminGamesView = () => {
           <ListItemIcon><AddIcon fontSize="small" /></ListItemIcon>
           Créer un match
         </MenuItem>
-        <MenuItem onClick={() => openCreateDrawer('bulk-create')}>
+        <MenuItem onClick={() => openCreateDrawer('generate-pool-games')}>
           <ListItemIcon><PlaylistAddIcon fontSize="small" /></ListItemIcon>
           Créer les matchs d'une poule
         </MenuItem>
@@ -325,7 +325,7 @@ export const AdminGamesView = () => {
             titleLabel="Nouveau match"
           />
         ) : null}
-        {drawerMode === 'bulk-create' ? (
+        {drawerMode === 'generate-pool-games' ? (
           <CreatePoolGamesForm
             initialValue={emptyPoolGamesForm(phases)}
             onClose={closeDrawer}

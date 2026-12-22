@@ -601,10 +601,10 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/games/bulk-create:
+  /api/games/batch/pool:
     post:
       tags: [Games]
-      operationId: bulkCreateGames
+      operationId: generatePoolGames
       summary: Créer les matchs d'une poule
       description: |
         Génère toutes les rencontres aller simple d'une poule, puis les
@@ -622,7 +622,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/BulkCreateGamesRequest'
+              $ref: '#/components/schemas/GeneratePoolGamesRequest'
             examples:
               default:
                 value:
@@ -1356,7 +1356,7 @@ components:
         changes:
           $ref: '#/components/schemas/BulkGameChanges'
 
-    BulkCreateGamesRequest:
+    GeneratePoolGamesRequest:
       type: object
       description: Paramètres de création du calendrier d'une poule sur un terrain.
       required:

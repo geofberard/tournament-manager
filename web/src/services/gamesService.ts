@@ -1,15 +1,15 @@
 import type {
-  BulkCreateGamesRequest,
   BulkGameChanges,
   CreateGameRequest,
   GameScore,
+  GeneratePoolGamesRequest,
   UpdateGameRequest,
 } from '../generated/api-client'
 import { gamesApi, scoresApi, type Game } from './apiClient'
 
 export type { Game }
 export type { BulkGameChanges }
-export type PoolGamesPayload = BulkCreateGamesRequest
+export type PoolGamesPayload = GeneratePoolGamesRequest
 export type GamePayload = {
   contestantIds: Set<string>
   court: string
@@ -55,8 +55,8 @@ export const bulkUpdateGames = async (
     bulkUpdateGamesRequest: { changes, gameIds },
   }) as Promise<Game[]>
 
-export const bulkCreateGames = async (bulkCreateGamesRequest: PoolGamesPayload): Promise<Game[]> =>
-  gamesApi.bulkCreateGames({ bulkCreateGamesRequest }) as Promise<Game[]>
+export const generatePoolGames = async (generatePoolGamesRequest: PoolGamesPayload): Promise<Game[]> =>
+  gamesApi.generatePoolGames({ generatePoolGamesRequest }) as Promise<Game[]>
 
 export const deleteGame = async (gameId: string): Promise<void> =>
   gamesApi.deleteGame({ gameId })

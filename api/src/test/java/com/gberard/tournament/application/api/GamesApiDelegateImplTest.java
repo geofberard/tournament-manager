@@ -39,10 +39,10 @@ import com.gberard.tournament.domain.port.input.GameService;
 import com.gberard.tournament.domain.port.input.PhaseService;
 import com.gberard.tournament.domain.port.input.TeamService;
 import com.gberard.tournament.domain.service.PoolGamePlanningService;
-import com.gberard.tournament.generated.model.BulkCreateGamesRequest;
 import com.gberard.tournament.generated.model.BulkGameChanges;
 import com.gberard.tournament.generated.model.BulkUpdateGamesRequest;
 import com.gberard.tournament.generated.model.CreateGameRequest;
+import com.gberard.tournament.generated.model.GeneratePoolGamesRequest;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -67,7 +67,7 @@ class GamesApiDelegateImplTest {
     @Test
     void shouldCreateEveryPlannedGameForAPool() {
         // GIVEN
-        var request = bulkCreateRequest(true, TEAM_A.id(), TEAM_B.id(), TEAM_C.id());
+        var request = generatePoolGamesRequest(true, TEAM_A.id(), TEAM_B.id(), TEAM_C.id());
         Game firstGame = gameBuilder()
                 .id("game-1")
                 .contestants(List.of(TEAM_A, TEAM_B))
@@ -95,7 +95,7 @@ class GamesApiDelegateImplTest {
         when(gameService.create(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // WHEN
-        var response = gamesApiDelegate.bulkCreateGames(request);
+        var response = gamesApiDelegate.generatePoolGames(request);
 
         // THEN
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -105,22 +105,22 @@ class GamesApiDelegateImplTest {
     }
 
     @Test
-    void shouldRejectBulkCreationForABracketPhase() {
+    void shouldRejectPoolGameGenerationForABracketPhase() {
         // GIVEN
         Phase bracket = new Phase("phase-bracket", "Finales", null, 2, PhaseType.BRACKET);
-        var request = bulkCreateRequest(false, TEAM_A.id(), TEAM_B.id());
+        var request = generatePoolGamesRequest(false, TEAM_A.id(), TEAM_B.id());
         request.setPhaseId(bracket.id());
         when(phaseService.findById(bracket.id())).thenReturn(Optional.of(bracket));
 
         // WHEN / THEN
-        assertThatThrownBy(() -> gamesApiDelegate.bulkCreateGames(request))
+        assertThatThrownBy(() -> gamesApiDelegate.generatePoolGames(request))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Games can only be generated for a pool phase");
         verify(gameService, never()).create(any());
     }
 
     @Test
-    void shouldRejectBulkCreationForAnUntypedChildOfAPoolPhase() {
+    void shouldRejectPoolGameGenerationForAnUntypedChildOfAPoolPhase() {
         Phase pool = new Phase("pool", "Poules principales", null, 1, PhaseType.POOL);
         Phase childPhase = new Phase(
                 "pool-a",
@@ -129,11 +129,11 @@ class GamesApiDelegateImplTest {
                 null,
                 1,
                 Optional.empty());
-        var request = bulkCreateRequest(false, TEAM_A.id(), TEAM_B.id());
+        var request = generatePoolGamesRequest(false, TEAM_A.id(), TEAM_B.id());
         request.setPhaseId(childPhase.id());
         when(phaseService.findById(childPhase.id())).thenReturn(Optional.of(childPhase));
 
-        assertThatThrownBy(() -> gamesApiDelegate.bulkCreateGames(request))
+        assertThatThrownBy(() -> gamesApiDelegate.generatePoolGames(request))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Games can only be generated for a pool phase");
         verify(phaseService, never()).findById(pool.id());
@@ -141,15 +141,15 @@ class GamesApiDelegateImplTest {
     }
 
     @Test
-    void shouldRejectBulkCreationWhenThePhaseAlreadyContainsGames() {
+    void shouldRejectPoolGameGenerationWhenThePhaseAlreadyContainsGames() {
         // GIVEN
-        var request = bulkCreateRequest(false, TEAM_A.id(), TEAM_B.id());
+        var request = generatePoolGamesRequest(false, TEAM_A.id(), TEAM_B.id());
         when(phaseService.findById(PHASE_A.id())).thenReturn(Optional.of(PHASE_A));
         when(gameService.findByPhase(PHASE_A))
                 .thenReturn(List.of(gameBuilder().build()));
 
         // WHEN / THEN
-        assertThatThrownBy(() -> gamesApiDelegate.bulkCreateGames(request))
+        assertThatThrownBy(() -> gamesApiDelegate.generatePoolGames(request))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("already contains games");
         verify(teamService, never()).findById(any());
@@ -159,11 +159,11 @@ class GamesApiDelegateImplTest {
     @Test
     void shouldRejectTeamRefereesWhenThePoolHasOnlyTwoTeams() {
         // GIVEN
-        var request = bulkCreateRequest(true, TEAM_A.id(), TEAM_B.id());
+        var request = generatePoolGamesRequest(true, TEAM_A.id(), TEAM_B.id());
         when(phaseService.findById(PHASE_A.id())).thenReturn(Optional.of(PHASE_A));
 
         // WHEN / THEN
-        assertThatThrownBy(() -> gamesApiDelegate.bulkCreateGames(request))
+        assertThatThrownBy(() -> gamesApiDelegate.generatePoolGames(request))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("At least three teams");
         verify(gameService, never()).create(any());
@@ -172,7 +172,7 @@ class GamesApiDelegateImplTest {
     @Test
     void shouldCreateEveryPlannedGameWithoutTimeForAPool() {
         // GIVEN
-        var request = bulkCreateRequestWithoutTime(false, TEAM_A.id(), TEAM_B.id());
+        var request = generatePoolGamesRequestWithoutTime(false, TEAM_A.id(), TEAM_B.id());
         Game plannedGame = gameBuilder()
                 .id("game-1")
                 .time(null)
@@ -194,7 +194,7 @@ class GamesApiDelegateImplTest {
         when(gameService.create(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // WHEN
-        var response = gamesApiDelegate.bulkCreateGames(request);
+        var response = gamesApiDelegate.generatePoolGames(request);
 
         // THEN
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -205,14 +205,14 @@ class GamesApiDelegateImplTest {
     @Test
     void shouldNotCreateAnyGameWhenATeamDoesNotExist() {
         // GIVEN
-        var request = bulkCreateRequest(false, TEAM_A.id(), "unknown");
+        var request = generatePoolGamesRequest(false, TEAM_A.id(), "unknown");
         when(phaseService.findById(PHASE_A.id())).thenReturn(Optional.of(PHASE_A));
         when(gameService.findByPhase(PHASE_A)).thenReturn(List.of());
         when(teamService.findById(TEAM_A.id())).thenReturn(Optional.of(TEAM_A));
         when(teamService.findById("unknown")).thenReturn(Optional.empty());
 
         // WHEN / THEN
-        assertThatThrownBy(() -> gamesApiDelegate.bulkCreateGames(request))
+        assertThatThrownBy(() -> gamesApiDelegate.generatePoolGames(request))
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessage("Unknown team unknown");
         verify(poolGamePlanningService, never()).plan(
@@ -416,15 +416,15 @@ class GamesApiDelegateImplTest {
         verify(gameService, never()).update(any());
     }
 
-    private BulkCreateGamesRequest bulkCreateRequest(boolean assignReferees, String... teamIds) {
-        return bulkCreateRequestWithoutTime(assignReferees, teamIds)
+    private GeneratePoolGamesRequest generatePoolGamesRequest(boolean assignReferees, String... teamIds) {
+        return generatePoolGamesRequestWithoutTime(assignReferees, teamIds)
                 .startTime(OffsetDateTime.parse("2026-06-20T11:00:00+02:00"))
                 .gameDurationMinutes(12)
                 .breakDurationMinutes(3);
     }
 
-    private BulkCreateGamesRequest bulkCreateRequestWithoutTime(boolean assignReferees, String... teamIds) {
-        return new BulkCreateGamesRequest(
+    private GeneratePoolGamesRequest generatePoolGamesRequestWithoutTime(boolean assignReferees, String... teamIds) {
+        return new GeneratePoolGamesRequest(
                 PHASE_A.id(),
                 "Terrain 1",
                 new LinkedHashSet<>(List.of(teamIds)),
