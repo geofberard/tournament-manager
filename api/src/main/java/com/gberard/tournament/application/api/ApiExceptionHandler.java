@@ -1,5 +1,6 @@
 package com.gberard.tournament.application.api;
 
+import com.gberard.tournament.application.photo.TeamHasPhotosException;
 import com.gberard.tournament.domain.exception.PhaseHierarchyCycleException;
 import com.gberard.tournament.domain.exception.PhaseHasChildrenException;
 import com.gberard.tournament.domain.exception.PhaseInUseException;
@@ -32,6 +33,13 @@ public class ApiExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(new ErrorResponse("TEAM_IN_USE", exception.getMessage()));
+    }
+
+    @ExceptionHandler(TeamHasPhotosException.class)
+    public ResponseEntity<ErrorResponse> handleTeamHasPhotos(TeamHasPhotosException exception) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("TEAM_HAS_PHOTOS", exception.getMessage()));
     }
 
     @ExceptionHandler(PhaseInUseException.class)

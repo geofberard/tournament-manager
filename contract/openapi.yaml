@@ -177,6 +177,10 @@ paths:
                   value:
                     code: TEAM_IN_USE
                     message: Team team_1 is still referenced by existing games
+                teamHasPhotos:
+                  value:
+                    code: TEAM_HAS_PHOTOS
+                    message: Supprimez les photos de cette équipe avant de pouvoir la supprimer.
 
   /api/team-photos:
     get:

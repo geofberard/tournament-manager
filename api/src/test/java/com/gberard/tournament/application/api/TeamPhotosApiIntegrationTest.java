@@ -155,6 +155,25 @@ class TeamPhotosApiIntegrationTest {
         assertEquals(204, send(admin, request(team).DELETE().build()).statusCode());
     }
 
+    @Test
+    void shouldReturnSpecificConflictWhenDeletingATeamWithPhotos() throws Exception {
+        // GIVEN
+        String teamId = createTeam("Équipe avec photo");
+        var uploaded = send(visitor, upload("/api/team-photos", teamId, image("jpeg")));
+        assertEquals(201, uploaded.statusCode());
+        String photoId = JsonPath.read(uploaded.body(), "$.id");
+        var deleteTeam = request("/api/teams/" + teamId).DELETE().build();
+
+        // WHEN
+        var response = send(admin, deleteTeam);
+
+        // THEN
+        assertEquals(409, response.statusCode());
+        assertEquals("TEAM_HAS_PHOTOS", JsonPath.read(response.body(), "$.code"));
+        assertEquals(204, deletePhoto("/api/team-photos/" + photoId, teamId));
+        assertEquals(204, send(admin, deleteTeam).statusCode());
+    }
+
     private String createTeam(String name) throws Exception {
         var created = send(admin, request("/api/teams").header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"" + name + "\"}")).build());
