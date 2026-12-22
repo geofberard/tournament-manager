@@ -31,6 +31,18 @@ public class DBPhaseRepository extends DBRepository<Phase, PhaseEntity> implemen
     }
 
     @Override
+    public Optional<Phase> findByIdForUpdate(String id) {
+        return repository.findByIdForUpdate(id).map(PhaseEntity::toDomain);
+    }
+
+    @Override
+    public List<Phase> findByParentId(String parentId) {
+        return repository.findByParentId(parentId).stream()
+                .map(PhaseEntity::toDomain)
+                .toList();
+    }
+
+    @Override
     public Phase save(Phase phase) {
         return saveMapped(phase);
     }
