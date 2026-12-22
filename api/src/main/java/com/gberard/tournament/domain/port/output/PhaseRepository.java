@@ -11,6 +11,10 @@ public interface PhaseRepository {
 
     Optional<Phase> findById(String id);
 
+    Optional<Phase> findByIdForUpdate(String id);
+
+    List<Phase> findByParentId(String parentId);
+
     Phase save(Phase phase);
 
     void deleteById(String id);

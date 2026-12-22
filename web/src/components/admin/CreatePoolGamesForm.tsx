@@ -33,14 +33,13 @@ export const CreatePoolGamesForm = ({
   phases,
   teams,
 }: CreatePoolGamesFormProps) => {
-  const poolPhases = phases.filter((phase) => phase.type === 'POOL')
   const [formValue, setFormValue] = useState<PoolGamesPayload>(initialValue)
   const [isLoadingReferencePhase, setIsLoadingReferencePhase] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const handleTextChange =
-    (field: 'court') => (event: ChangeEvent<HTMLInputElement>) => {
+    (field: 'name' | 'court') => (event: ChangeEvent<HTMLInputElement>) => {
       setFormValue((currentValue) => ({ ...currentValue, [field]: event.target.value }))
     }
 
@@ -54,7 +53,7 @@ export const CreatePoolGamesForm = ({
     }
 
   const handlePhaseChange = (phase?: Phase) => {
-    setFormValue((currentValue) => ({ ...currentValue, phaseId: phase?.id ?? '' }))
+    setFormValue((currentValue) => ({ ...currentValue, parentPhaseId: phase?.id ?? '' }))
   }
 
   const updateTeamIds = (teamIds: Set<string>) => {
@@ -71,6 +70,16 @@ export const CreatePoolGamesForm = ({
     event.preventDefault()
     setSubmitError(null)
 
+    const name = formValue.name.trim()
+    const court = formValue.court.trim()
+    if (!formValue.parentPhaseId || !name || !court) {
+      setSubmitError('Renseigne la phase parente, le nom de la poule et son terrain.')
+      return
+    }
+    if (phases.some((phase) => phase.parentId === formValue.parentPhaseId && phase.name.trim() === name)) {
+      setSubmitError(`Le nom « ${name} » est déjà utilisé sous cette phase.`)
+      return
+    }
     if (formValue.teamIds.size < 2) {
       setSubmitError('Selectionnez au moins deux equipes.')
       return
@@ -99,8 +108,9 @@ export const CreatePoolGamesForm = ({
       await onSubmit({
         ...formValue,
         breakDurationMinutes: formValue.startTime ? formValue.breakDurationMinutes : undefined,
-        court: formValue.court.trim(),
+        court,
         gameDurationMinutes: formValue.startTime ? formValue.gameDurationMinutes : undefined,
+        name,
       })
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'La creation des matchs a echoue.')
@@ -112,10 +122,7 @@ export const CreatePoolGamesForm = ({
     <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Stack spacing={1} sx={{ p: 3 }}>
         <Typography component="h2" fontWeight={800} variant="h5">
-          Matchs d&apos;une poule
-        </Typography>
-        <Typography color="text.secondary">
-          Generez toutes les rencontres de la poule sur un terrain.
+          Créer une poule
         </Typography>
       </Stack>
 
@@ -125,10 +132,20 @@ export const CreatePoolGamesForm = ({
         {submitError ? <Alert severity="error">{submitError}</Alert> : null}
 
         <PhaseSelect
-          isPhaseDisabled={(phase) => phase.type !== 'POOL'}
+          label="Phase parente"
           onChange={handlePhaseChange}
           required
-          value={formValue.phaseId}
+          showPath
+          value={formValue.parentPhaseId}
+        />
+
+        <TextField
+          fullWidth
+          label="Nom de la poule"
+          onChange={handleTextChange('name')}
+          required
+          slotProps={{ htmlInput: { maxLength: 255 } }}
+          value={formValue.name}
         />
 
         <TextField
@@ -174,6 +191,7 @@ export const CreatePoolGamesForm = ({
           label="Terrain"
           onChange={handleTextChange('court')}
           required
+          slotProps={{ htmlInput: { maxLength: 255 } }}
           value={formValue.court}
         />
 
@@ -203,11 +221,11 @@ export const CreatePoolGamesForm = ({
       <Stack direction="row" justifyContent="flex-end" spacing={1.5} sx={{ p: 2 }}>
         <Button onClick={onClose}>Annuler</Button>
         <Button
-          disabled={isSubmitting || isLoadingReferencePhase || formValue.teamIds.size < 2 || poolPhases.length === 0}
+          disabled={isSubmitting || isLoadingReferencePhase || formValue.teamIds.size < 2 || !formValue.parentPhaseId}
           type="submit"
           variant="contained"
         >
-          {isSubmitting ? 'Creation...' : 'Creer les matchs'}
+          {isSubmitting ? 'Création…' : 'Créer la poule'}
         </Button>
       </Stack>
     </Box>

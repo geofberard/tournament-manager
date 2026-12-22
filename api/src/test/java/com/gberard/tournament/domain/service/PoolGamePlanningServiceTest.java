@@ -3,6 +3,8 @@ package com.gberard.tournament.domain.service;
 import com.gberard.tournament.domain.model.Game;
 import com.gberard.tournament.domain.model.Team;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -96,6 +98,41 @@ class PoolGamePlanningServiceTest {
 
         // THEN
         assertThat(games).hasSize(3).allSatisfy(game -> assertThat(game.time()).isNull());
+    }
+
+    @Test
+    void shouldAssignRefereesWithoutSchedulingGamesWhenStartTimeIsMissing() {
+        // GIVEN
+        List<Team> teams = List.of(TEAM_A, TEAM_B, TEAM_C);
+
+        // WHEN
+        List<Game> games = planningService.plan(
+                PHASE_A, teams, null, Duration.ofMinutes(12), Duration.ofMinutes(3), "Terrain 1", true
+        );
+
+        // THEN
+        assertThat(games).hasSize(3).allSatisfy(game -> {
+            assertThat(game.time()).isNull();
+            assertThat(game.refereeId()).isPresent();
+            assertThat(game.contestants()).doesNotContain(game.refereeId().orElseThrow());
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 3})
+    void shouldScheduleAllGamesUsingTheRequestedBreak(int breakMinutes) {
+        // GIVEN
+        List<Team> teams = List.of(TEAM_A, TEAM_B, TEAM_C);
+        Duration match = Duration.ofMinutes(12);
+        Duration pause = Duration.ofMinutes(breakMinutes);
+
+        // WHEN
+        List<Game> games = planningService.plan(PHASE_A, teams, START_TIME, match, pause, "Terrain 1", false);
+
+        // THEN
+        Duration slot = match.plus(pause);
+        assertThat(games).extracting(Game::time)
+                .containsExactly(START_TIME, START_TIME.plus(slot), START_TIME.plus(slot.multipliedBy(2)));
     }
 
     @Test

@@ -74,9 +74,14 @@ public class PhaseEntity {
     }
 
     public static PhaseEntity toEntity(Phase phase) {
+        return toEntity(phase, null);
+    }
+
+    public static PhaseEntity toEntity(Phase phase, PhaseEntity parent) {
         PhaseEntity phaseEntity = new PhaseEntity();
         phaseEntity.id = phase.id();
         phaseEntity.parentId = phase.parentId().orElse(null);
+        phaseEntity.parent = parent;
         phaseEntity.name = phase.name();
         phaseEntity.details = phase.details();
         phaseEntity.displayOrder = phase.order();

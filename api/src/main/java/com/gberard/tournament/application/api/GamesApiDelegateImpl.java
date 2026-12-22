@@ -3,10 +3,12 @@ package com.gberard.tournament.application.api;
 import static java.util.stream.Collectors.*;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CREATED;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 
@@ -18,18 +20,19 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.gberard.tournament.application.mapper.GameMapper;
 import com.gberard.tournament.domain.model.Phase;
-import com.gberard.tournament.domain.model.PhaseType;
 import com.gberard.tournament.domain.model.Team;
 import com.gberard.tournament.domain.port.input.GameService;
+import com.gberard.tournament.domain.port.input.GenerateMultiPoolGamesUseCase;
+import com.gberard.tournament.domain.port.input.GeneratePoolGamesUseCase;
 import com.gberard.tournament.domain.port.input.PhaseService;
 import com.gberard.tournament.domain.port.input.TeamService;
-import com.gberard.tournament.domain.service.PoolGamePlanningService;
 import com.gberard.tournament.generated.api.GamesApiDelegate;
-import com.gberard.tournament.generated.model.BulkCreateGamesRequest;
 import com.gberard.tournament.generated.model.BulkGameChanges;
 import com.gberard.tournament.generated.model.BulkUpdateGamesRequest;
 import com.gberard.tournament.generated.model.CreateGameRequest;
 import com.gberard.tournament.generated.model.Game;
+import com.gberard.tournament.generated.model.GenerateMultiPoolGamesRequest;
+import com.gberard.tournament.generated.model.GeneratePoolGamesRequest;
 import com.gberard.tournament.generated.model.UpdateGameRequest;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -47,42 +50,63 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
     public PhaseService phaseService;
 
     @Autowired
-    public PoolGamePlanningService poolGamePlanningService;
+    public GeneratePoolGamesUseCase generatePoolGamesUseCase;
+
+    @Autowired
+    public GenerateMultiPoolGamesUseCase generateMultiPoolGamesUseCase;
 
     @Override
-    @Transactional
-    public ResponseEntity<List<Game>> bulkCreateGames(BulkCreateGamesRequest request) {
-        Phase phase = findPhaseOrThrow(request.getPhaseId());
-        validateBulkCreateRequest(request, phase);
-
-        if (!gameService.findByPhase(phase).isEmpty()) {
-            throw new ResponseStatusException(
-                    BAD_REQUEST,
-                    "Phase " + phase.id() + " already contains games"
-            );
-        }
-
-        List<Team> teams = request.getTeamIds().stream()
-                .map(this::findTeamOrThrow)
+    public ResponseEntity<List<Game>> generateMultiPoolGames(GenerateMultiPoolGamesRequest request) {
+        var pools = request.getPools().stream()
+                .map(pool -> pool == null ? null : new GenerateMultiPoolGamesUseCase.Pool(pool.getName(), pool.getCourt()))
                 .toList();
+        var command = new GenerateMultiPoolGamesUseCase.Command(
+                request.getParentPhaseId(),
+                request.getStartTime() == null
+                        ? null
+                        : request.getStartTime().withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime(),
+                request.getGameDurationMinutes() == null ? null : Duration.ofMinutes(request.getGameDurationMinutes()),
+                request.getBreakDurationMinutes() == null ? null : Duration.ofMinutes(request.getBreakDurationMinutes()),
+                request.getTeamIds(),
+                request.getRandomizeTeams(),
+                request.getTeamsPerPool(),
+                request.getAssignReferees(),
+                pools
+        );
+        List<com.gberard.tournament.domain.model.Game> games;
+        try {
+            games = generateMultiPoolGamesUseCase.generate(command);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(BAD_REQUEST, exception.getMessage(), exception);
+        } catch (NoSuchElementException exception) {
+            throw new ResponseStatusException(NOT_FOUND, exception.getMessage(), exception);
+        }
+        return ResponseEntity.status(CREATED).body(toApi(games));
+    }
 
-        List<com.gberard.tournament.domain.model.Game> plannedGames = poolGamePlanningService.plan(
-                phase,
-                teams,
+    @Override
+    public ResponseEntity<List<Game>> generatePoolGames(GeneratePoolGamesRequest request) {
+        var command = new GeneratePoolGamesUseCase.Command(
+                request.getParentPhaseId(),
+                request.getName(),
                 request.getStartTime() == null
                         ? null
                         : request.getStartTime().withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime(),
                 request.getGameDurationMinutes() == null ? null : Duration.ofMinutes(request.getGameDurationMinutes()),
                 request.getBreakDurationMinutes() == null ? null : Duration.ofMinutes(request.getBreakDurationMinutes()),
                 request.getCourt(),
+                request.getTeamIds(),
                 request.getAssignReferees()
         );
-
-        List<com.gberard.tournament.domain.model.Game> createdGames = plannedGames.stream()
-                .map(gameService::create)
-                .toList();
-
-        return ResponseEntity.status(CREATED).body(toApi(createdGames));
+        List<com.gberard.tournament.domain.model.Game> games;
+        try {
+            games = generatePoolGamesUseCase.generate(command);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(BAD_REQUEST, exception.getMessage(), exception);
+        } catch (NoSuchElementException exception) {
+            throw new ResponseStatusException(NOT_FOUND, exception.getMessage(), exception);
+        }
+        return ResponseEntity.status(CREATED).body(toApi(games));
     }
 
     @Override
@@ -211,35 +235,4 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
             throw new ResponseStatusException(BAD_REQUEST, "At least one change is required");
         }
     }
-
-    private void validateBulkCreateRequest(BulkCreateGamesRequest request, Phase phase) {
-        if (phase.type().orElse(null) != PhaseType.POOL) {
-            throw new ResponseStatusException(BAD_REQUEST, "Games can only be generated for a pool phase");
-        }
-        if (request.getTeamIds().size() < 2) {
-            throw new ResponseStatusException(BAD_REQUEST, "At least two teams are required");
-        }
-        if (request.getAssignReferees() && request.getTeamIds().size() < 3) {
-            throw new ResponseStatusException(
-                    BAD_REQUEST,
-                    "At least three teams are required to assign team referees"
-            );
-        }
-        if (request.getStartTime() == null) {
-            return;
-        }
-        if (request.getGameDurationMinutes() == null) {
-            throw new ResponseStatusException(BAD_REQUEST, "Game duration is required when start time is provided");
-        }
-        if (request.getBreakDurationMinutes() == null) {
-            throw new ResponseStatusException(BAD_REQUEST, "Break duration is required when start time is provided");
-        }
-        if (request.getGameDurationMinutes() < 1) {
-            throw new ResponseStatusException(BAD_REQUEST, "Game duration must be positive");
-        }
-        if (request.getBreakDurationMinutes() < 0) {
-            throw new ResponseStatusException(BAD_REQUEST, "Break duration must not be negative");
-        }
-    }
-
 }

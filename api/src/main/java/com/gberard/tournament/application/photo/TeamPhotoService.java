@@ -1,6 +1,5 @@
 package com.gberard.tournament.application.photo;
 
-import com.gberard.tournament.domain.exception.TeamInUseException;
 import com.gberard.tournament.generated.model.TeamPhoto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -127,7 +126,7 @@ public class TeamPhotoService {
     public void checkTeamDeletion(String teamId) {
         requireTeam(teamId, true);
         if (hasPhoto(teamId)) {
-            throw new TeamInUseException(teamId, "Supprimez les photos avant de supprimer l’équipe.");
+            throw new TeamHasPhotosException();
         }
     }
 

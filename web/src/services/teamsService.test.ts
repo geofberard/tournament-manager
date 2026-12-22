@@ -76,4 +76,15 @@ describe('teamsService', () => {
       "Cette équipe ne peut pas être supprimée car elle participe à un ou plusieurs matchs.",
     )
   })
+
+  it('should explain when a team cannot be deleted because it has photos', async () => {
+    // GIVEN
+    teamsApiMock.deleteTeam.mockRejectedValueOnce(new Error('API error'))
+    getApiErrorCodeMock.mockResolvedValueOnce('TEAM_HAS_PHOTOS')
+
+    // WHEN / THEN
+    await expect(deleteTeam('team-1')).rejects.toThrow(
+      'Supprimez les photos de cette équipe avant de pouvoir la supprimer.',
+    )
+  })
 })

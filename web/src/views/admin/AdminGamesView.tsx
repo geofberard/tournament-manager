@@ -11,6 +11,7 @@ import {
   useTheme,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize'
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd'
 import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball'
 import { useCallback, useState } from 'react'
@@ -20,6 +21,7 @@ import { AdminGamesFilters } from '../../components/admin/AdminGamesFilters'
 import { useAdminGamesPreferences } from '../../hooks/useAdminGamesPreferences'
 import { AdminGamesTable } from '../../components/admin/AdminGamesTable'
 import { BulkUpdateGamesForm } from '../../components/admin/BulkUpdateGamesForm'
+import { CreateMultiPoolGamesForm } from '../../components/admin/CreateMultiPoolGamesForm'
 import { CreatePoolGamesForm } from '../../components/admin/CreatePoolGamesForm'
 import { ManageGameForm } from '../../components/admin/ManageGameForm'
 import { useGames } from '../../hooks/useGames'
@@ -28,7 +30,8 @@ import { useTeams } from '../../hooks/useTeams'
 import { sortGamesByPosition } from '../../services/gameOrdering'
 import {
   bulkUpdateGames,
-  bulkCreateGames,
+  generateMultiPoolGames,
+  generatePoolGames,
   createGame,
   deleteGame,
   deleteGameScore,
@@ -37,10 +40,12 @@ import {
   type Game,
   type BulkGameChanges,
   type GamePayload,
+  type MultiPoolGamesPayload,
   type PoolGamesPayload,
 } from '../../services/gamesService'
 
-type GameDrawerMode = 'idle' | 'bulk-create' | 'bulk-update' | 'create' | 'update'
+type CreateDrawerMode = 'create' | 'generate-pool-games' | 'generate-multi-pool-games'
+type GameDrawerMode = 'idle' | CreateDrawerMode | 'bulk-update' | 'update'
 
 const emptyGameForm = (): GamePayload => ({
   contestantIds: new Set(),
@@ -51,12 +56,13 @@ const emptyGameForm = (): GamePayload => ({
   time: undefined,
 })
 
-const emptyPoolGamesForm = (phases: ReturnType<typeof usePhaseTree>['phases']): PoolGamesPayload => ({
+const emptyPoolGamesForm = (): PoolGamesPayload => ({
   assignReferees: false,
   breakDurationMinutes: 5,
   court: '',
   gameDurationMinutes: 15,
-  phaseId: phases.find((phase) => phase.type === 'POOL')?.id ?? '',
+  name: '',
+  parentPhaseId: '',
   startTime: undefined,
   teamIds: new Set(),
 })
@@ -115,7 +121,7 @@ export const AdminGamesView = () => {
     setSelectedGame(null)
   }
 
-  const openCreateDrawer = (mode: 'bulk-create' | 'create') => {
+  const openCreateDrawer = (mode: CreateDrawerMode) => {
     setAddAnchor(null)
     setSelectedGame(null)
     setDrawerMode(mode)
@@ -146,14 +152,24 @@ export const AdminGamesView = () => {
     closeDrawer()
   }
 
-  const saveCreatedPoolGames = async (payload: PoolGamesPayload) => {
-    const createdGames = await bulkCreateGames(payload)
-    await mutate(
+  const appendCreatedGames = (createdGames: Game[]) =>
+    mutate(
       '/api/games',
       (currentGames: Game[] | undefined) => sortGamesByPosition([...(currentGames ?? []), ...createdGames]),
       { revalidate: false },
     )
+
+  const completePoolCreation = async (createdGames: Game[]) => {
+    await Promise.all([appendCreatedGames(createdGames), mutate('/api/phases')])
     closeDrawer()
+  }
+
+  const saveCreatedPoolGames = async (payload: PoolGamesPayload) => {
+    await completePoolCreation(await generatePoolGames(payload))
+  }
+
+  const saveCreatedMultiPoolGames = async (payload: MultiPoolGamesPayload) => {
+    await completePoolCreation(await generateMultiPoolGames(payload))
   }
 
   const saveUpdatedGame = async (gamePayload: GamePayload) => {
@@ -264,9 +280,13 @@ export const AdminGamesView = () => {
           <ListItemIcon><AddIcon fontSize="small" /></ListItemIcon>
           Créer un match
         </MenuItem>
-        <MenuItem onClick={() => openCreateDrawer('bulk-create')}>
+        <MenuItem onClick={() => openCreateDrawer('generate-pool-games')}>
           <ListItemIcon><PlaylistAddIcon fontSize="small" /></ListItemIcon>
-          Créer les matchs d'une poule
+          Créer une poule
+        </MenuItem>
+        <MenuItem onClick={() => openCreateDrawer('generate-multi-pool-games')}>
+          <ListItemIcon><DashboardCustomizeIcon fontSize="small" /></ListItemIcon>
+          Créer plusieurs poules
         </MenuItem>
       </Menu>
 
@@ -325,11 +345,19 @@ export const AdminGamesView = () => {
             titleLabel="Nouveau match"
           />
         ) : null}
-        {drawerMode === 'bulk-create' ? (
+        {drawerMode === 'generate-pool-games' ? (
           <CreatePoolGamesForm
-            initialValue={emptyPoolGamesForm(phases)}
+            initialValue={emptyPoolGamesForm()}
             onClose={closeDrawer}
             onSubmit={saveCreatedPoolGames}
+            phases={phases}
+            teams={teams}
+          />
+        ) : null}
+        {drawerMode === 'generate-multi-pool-games' ? (
+          <CreateMultiPoolGamesForm
+            onClose={closeDrawer}
+            onSubmit={saveCreatedMultiPoolGames}
             phases={phases}
             teams={teams}
           />

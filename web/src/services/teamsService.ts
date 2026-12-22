@@ -21,7 +21,15 @@ export const deleteTeam = async (teamId: string): Promise<void> => {
   try {
     await teamsApi.deleteTeam({ teamId })
   } catch (error) {
-    if (await getApiErrorCode(error) === 'TEAM_IN_USE') {
+    const errorCode = await getApiErrorCode(error)
+
+    if (errorCode === 'TEAM_HAS_PHOTOS') {
+      throw new UserFacingError(
+        'Supprimez les photos de cette équipe avant de pouvoir la supprimer.',
+      )
+    }
+
+    if (errorCode === 'TEAM_IN_USE') {
       throw new UserFacingError(
         "Cette équipe ne peut pas être supprimée car elle participe à un ou plusieurs matchs.",
       )
