@@ -100,6 +100,35 @@ class GamesApiIntegrationTest {
     }
 
     @Test
+    void shouldCreateGamesOnlyOnceWhenTwoRequestsTargetTheSamePool() throws Exception {
+        // GIVEN
+        String phaseId = createPoolPhase();
+        String body = """
+                {
+                  "phaseId": "%s",
+                  "court": "Terrain integration",
+                  "teamIds": ["team_1", "team_2", "team_3"],
+                  "assignReferees": false
+                }
+                """.formatted(phaseId);
+
+        // WHEN
+        HttpResponse<String> firstResponse;
+        HttpResponse<String> secondResponse;
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = executor.submit(() -> send("/api/games/batch/pool", "POST", body));
+            var second = executor.submit(() -> send("/api/games/batch/pool", "POST", body));
+            firstResponse = first.get();
+            secondResponse = second.get();
+        }
+
+        // THEN
+        assertEquals(Set.of(201, 400), new HashSet<>(List.of(firstResponse.statusCode(), secondResponse.statusCode())));
+        var created = firstResponse.statusCode() == 201 ? firstResponse : secondResponse;
+        assertEquals(3, objectMapper.readTree(created.body()).size());
+    }
+
+    @Test
     void shouldReturnGamesInTheNewChildPools() throws Exception {
         // GIVEN
         String parentId = createPoolPhase();
