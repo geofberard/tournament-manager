@@ -109,7 +109,8 @@ describe('gamesService', () => {
       breakDurationMinutes: 5,
       court: 'Terrain 1',
       gameDurationMinutes: 15,
-      phaseId: 'phase-1',
+      name: 'Poule A',
+      parentPhaseId: 'phase-1',
       startTime: new Date('2026-06-20T09:00:00Z'),
       teamIds: new Set(['team-1', 'team-2', 'team-3']),
     }

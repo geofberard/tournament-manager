@@ -66,12 +66,12 @@ class GamesApiDelegateImplTest {
     void shouldMapThePoolRequestToACommandAndReturnTheCreatedGames() {
         // GIVEN
         var teamIds = new LinkedHashSet<>(List.of(TEAM_A.id(), TEAM_B.id(), TEAM_C.id()));
-        var request = new GeneratePoolGamesRequest(PHASE_A.id(), "Terrain 1", teamIds, true)
+        var request = new GeneratePoolGamesRequest(PHASE_A.id(), "Poule A", "Terrain 1", teamIds, true)
                 .startTime(OffsetDateTime.parse("2026-06-20T11:00:00+02:00"))
                 .gameDurationMinutes(12)
                 .breakDurationMinutes(3);
         var command = new GeneratePoolGamesUseCase.Command(
-                PHASE_A.id(), LocalDateTime.parse("2026-06-20T09:00:00"),
+                PHASE_A.id(), "Poule A", LocalDateTime.parse("2026-06-20T09:00:00"),
                 Duration.ofMinutes(12), Duration.ofMinutes(3), "Terrain 1", teamIds, true
         );
         when(generatePoolGamesUseCase.generate(command)).thenReturn(List.of(gameBuilder().id("game-1").build()));
@@ -88,7 +88,7 @@ class GamesApiDelegateImplTest {
     @Test
     void shouldReturnNotFoundWhenAPoolCommandReferencesAnUnknownTeam() {
         // GIVEN
-        var request = new GeneratePoolGamesRequest(PHASE_A.id(), "Terrain 1", Set.of(TEAM_A.id(), "unknown"), false);
+        var request = new GeneratePoolGamesRequest(PHASE_A.id(), "Poule A", "Terrain 1", Set.of(TEAM_A.id(), "unknown"), false);
         when(generatePoolGamesUseCase.generate(any())).thenThrow(new NoSuchElementException("Unknown team unknown"));
 
         // WHEN / THEN

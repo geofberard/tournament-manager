@@ -336,7 +336,7 @@ describe('AdminGamesView', () => {
     expect(screen.queryByRole('combobox', { name: 'Statut' })).not.toBeInTheDocument()
   })
 
-  it('should create all pool games from the dedicated form', async () => {
+  it('should create a named pool and refresh the games and phases', async () => {
     // GIVEN
     useGamesMock.mockReturnValue({
       errorMessage: null,
@@ -350,6 +350,11 @@ describe('AdminGamesView', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter des matchs' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Créer une poule' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Phase parente' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Brassage' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nom de la poule' }), {
+      target: { value: 'Poule A' },
+    })
     fireEvent.change(screen.getByRole('textbox', { name: 'Terrain' }), {
       target: { value: 'Terrain 1' },
     })
@@ -357,7 +362,7 @@ describe('AdminGamesView', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Lynx' }))
 
     // WHEN
-    fireEvent.click(screen.getByRole('button', { name: 'Creer les matchs' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la poule' }))
 
     // THEN
     await waitFor(() =>
@@ -367,13 +372,16 @@ describe('AdminGamesView', () => {
           breakDurationMinutes: undefined,
           court: 'Terrain 1',
           gameDurationMinutes: undefined,
-          phaseId: 'phase-1',
+          name: 'Poule A',
+          parentPhaseId: 'phase-1',
           startTime: undefined,
           teamIds: new Set(['team-1', 'team-2']),
         }),
       ),
     )
-    expect(screen.queryByRole('heading', { name: "Matchs d'une poule" })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Créer une poule' })).not.toBeInTheDocument())
+    expect(mutateMock).toHaveBeenCalledWith('/api/phases')
+    expect(mutateMock).toHaveBeenCalledWith('/api/games', expect.any(Function), { revalidate: false })
   }, 10_000)
 
   it('should refresh the games and phases after creating multiple pools', async () => {

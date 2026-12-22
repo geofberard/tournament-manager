@@ -56,12 +56,13 @@ class GamesApiIntegrationTest {
     }
 
     @Test
-    void shouldCreateACompletePoolScheduleAndRejectDuplicateCreation() throws Exception {
+    void shouldCreateAPoolWithItsCompleteScheduleAndRejectDuplicateCreation() throws Exception {
         // GIVEN
-        String phaseId = createPoolPhase();
+        String parentId = createPoolPhase();
         String requestBody = """
                 {
-                  "phaseId": "%s",
+                  "parentPhaseId": "%s",
+                  "name": "  Poule A  ",
                   "startTime": "2026-06-20T09:00:00Z",
                   "gameDurationMinutes": 12,
                   "breakDurationMinutes": 3,
@@ -69,7 +70,7 @@ class GamesApiIntegrationTest {
                   "teamIds": ["team_1", "team_2", "team_3"],
                   "assignReferees": true
                 }
-                """.formatted(phaseId);
+                """.formatted(parentId);
 
         // WHEN
         HttpResponse<String> response = send("/api/games/batch/pool", "POST", requestBody);
@@ -78,6 +79,7 @@ class GamesApiIntegrationTest {
         assertEquals(201, response.statusCode());
         JsonNode games = objectMapper.readTree(response.body());
         assertEquals(3, games.size());
+        String poolId = games.get(0).path("phase").path("id").asText();
         assertEquals(
                 Set.of(
                         "2026-06-20T09:00:00Z",
@@ -87,9 +89,13 @@ class GamesApiIntegrationTest {
                 gameTimes(games)
         );
         games.forEach(game -> {
-            assertEquals(phaseId, game.path("phase").path("id").asText());
+            assertEquals(poolId, game.path("phase").path("id").asText());
+            assertEquals(parentId, game.path("phase").path("parentId").asText());
+            assertEquals("Poule A", game.path("phase").path("name").asText());
+            assertEquals("POOL", game.path("phase").path("type").asText());
             assertEquals("phase_poules", game.path("phasePath").path(0).path("id").asText());
-            assertEquals(phaseId, game.path("phasePath").path(1).path("id").asText());
+            assertEquals(parentId, game.path("phasePath").path(1).path("id").asText());
+            assertEquals(poolId, game.path("phasePath").path(2).path("id").asText());
             assertEquals("Terrain integration", game.path("court").asText());
             assertFalse(game.path("referee").isNull());
             assertFalse(contestantIds(game).contains(game.path("referee").path("id").asText()));
@@ -97,20 +103,44 @@ class GamesApiIntegrationTest {
 
         HttpResponse<String> duplicateResponse = send("/api/games/batch/pool", "POST", requestBody);
         assertEquals(400, duplicateResponse.statusCode());
+        assertEquals(1, countChildPhases(parentId));
+    }
+
+    @Test
+    void shouldLeaveNoChildPhaseWhenAPoolReferencesAnUnknownTeam() throws Exception {
+        // GIVEN
+        String parentId = createPoolPhase();
+        String body = """
+                {
+                  "parentPhaseId": "%s",
+                  "name": "Poule A",
+                  "court": "Terrain integration",
+                  "teamIds": ["team_1", "unknown"],
+                  "assignReferees": false
+                }
+                """.formatted(parentId);
+
+        // WHEN
+        var response = send("/api/games/batch/pool", "POST", body);
+
+        // THEN
+        assertEquals(404, response.statusCode());
+        assertEquals(0, countChildPhases(parentId));
     }
 
     @Test
     void shouldCreateGamesOnlyOnceWhenTwoRequestsTargetTheSamePool() throws Exception {
         // GIVEN
-        String phaseId = createPoolPhase();
+        String parentId = createPoolPhase();
         String body = """
                 {
-                  "phaseId": "%s",
+                  "parentPhaseId": "%s",
+                  "name": "Poule A",
                   "court": "Terrain integration",
                   "teamIds": ["team_1", "team_2", "team_3"],
                   "assignReferees": false
                 }
-                """.formatted(phaseId);
+                """.formatted(parentId);
 
         // WHEN
         HttpResponse<String> firstResponse;
@@ -126,6 +156,7 @@ class GamesApiIntegrationTest {
         assertEquals(Set.of(201, 400), new HashSet<>(List.of(firstResponse.statusCode(), secondResponse.statusCode())));
         var created = firstResponse.statusCode() == 201 ? firstResponse : secondResponse;
         assertEquals(3, objectMapper.readTree(created.body()).size());
+        assertEquals(1, countChildPhases(parentId));
     }
 
     @Test

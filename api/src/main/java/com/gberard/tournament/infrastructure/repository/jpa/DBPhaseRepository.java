@@ -44,7 +44,8 @@ public class DBPhaseRepository extends DBRepository<Phase, PhaseEntity> implemen
 
     @Override
     public Phase save(Phase phase) {
-        return saveMapped(phase);
+        PhaseEntity parent = phase.parentId().flatMap(repository::findById).orElse(null);
+        return PhaseEntity.toDomain(repository.save(PhaseEntity.toEntity(phase, parent)));
     }
 
     @Override

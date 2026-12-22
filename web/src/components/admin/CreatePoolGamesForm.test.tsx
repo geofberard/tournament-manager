@@ -28,7 +28,8 @@ const initialValue: PoolGamesPayload = {
   breakDurationMinutes: 5,
   court: '',
   gameDurationMinutes: 15,
-  phaseId: 'phase-pool',
+  name: '',
+  parentPhaseId: 'phase-root',
   startTime: new Date(2026, 5, 20, 9, 0),
   teamIds: new Set(),
 }
@@ -61,23 +62,24 @@ describe('CreatePoolGamesForm', () => {
     vi.clearAllMocks()
   })
 
-  it('should only list pool phases', () => {
+  it('should allow a parent phase of any type', () => {
     // GIVEN
     renderForm()
 
     // WHEN
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Phase' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Phase parente' }))
 
     // THEN
-    expect(screen.getByRole('option', { name: 'Tournoi' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('option', { name: 'Tournoi' })).not.toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('option', { name: 'Brassage' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Finales' })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('option', { name: 'Finales' }))
+    expect(screen.getByRole('combobox', { name: 'Phase parente' })).toHaveTextContent('Tournoi › Finales')
   })
 
   it('should enable creation after selecting two teams', () => {
     // GIVEN
     renderForm()
-    const submitButton = screen.getByRole('button', { name: 'Creer les matchs' })
+    const submitButton = screen.getByRole('button', { name: 'Créer la poule' })
 
     // WHEN / THEN
     expect(submitButton).toBeDisabled()
@@ -115,6 +117,9 @@ describe('CreatePoolGamesForm', () => {
   it('should submit trimmed values and selected teams', async () => {
     // GIVEN
     const { onSubmit } = renderForm()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nom de la poule' }), {
+      target: { value: '  Poule A  ' },
+    })
     fireEvent.change(screen.getByRole('textbox', { name: 'Terrain' }), {
       target: { value: '  Terrain 1  ' },
     })
@@ -126,7 +131,7 @@ describe('CreatePoolGamesForm', () => {
     )
 
     // WHEN
-    fireEvent.click(screen.getByRole('button', { name: 'Creer les matchs' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la poule' }))
 
     // THEN
     await waitFor(() =>
@@ -134,14 +139,18 @@ describe('CreatePoolGamesForm', () => {
         ...initialValue,
         assignReferees: true,
         court: 'Terrain 1',
+        name: 'Poule A',
         teamIds: new Set(['team-1', 'team-2', 'team-3']),
       }),
     )
   })
 
-  it('should display an API error and enable retry', async () => {
+  it('should explain when a child phase already uses the name', async () => {
     // GIVEN
-    renderForm(vi.fn().mockRejectedValue(new Error('Creation impossible')))
+    const { onSubmit } = renderForm()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nom de la poule' }), {
+      target: { value: ' Brassage ' },
+    })
     fireEvent.change(screen.getByRole('textbox', { name: 'Terrain' }), {
       target: { value: 'Terrain 1' },
     })
@@ -149,10 +158,30 @@ describe('CreatePoolGamesForm', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Lynx' }))
 
     // WHEN
-    fireEvent.click(screen.getByRole('button', { name: 'Creer les matchs' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la poule' }))
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le nom « Brassage » est déjà utilisé sous cette phase.')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('should display an API error and enable retry', async () => {
+    // GIVEN
+    renderForm(vi.fn().mockRejectedValue(new Error('Creation impossible')))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nom de la poule' }), {
+      target: { value: 'Poule A' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Terrain' }), {
+      target: { value: 'Terrain 1' },
+    })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Tigres' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lynx' }))
+
+    // WHEN
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la poule' }))
 
     // THEN
     expect(await screen.findByText('Creation impossible')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Creer les matchs' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Créer la poule' })).toBeEnabled()
   })
 })

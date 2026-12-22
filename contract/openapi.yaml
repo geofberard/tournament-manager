@@ -609,17 +609,17 @@ paths:
     post:
       tags: [Games]
       operationId: generatePoolGames
-      summary: Créer les matchs d'une poule
+      summary: Créer une poule et ses matchs
       description: |
-        Génère toutes les rencontres aller simple d'une poule, puis les
-        planifie séquentiellement sur un terrain unique.
+        Crée une sous-phase de type POOL sous la phase parente, puis génère
+        toutes ses rencontres aller simple sur un terrain unique.
 
         Chaque paire d'équipes se rencontre exactement une fois. Lorsque
         `assignReferees` vaut `true`, une équipe non participante est désignée
         comme arbitre pour chaque match.
 
-        L'opération est atomique et refuse de créer un calendrier si la poule
-        contient déjà des matchs dans la phase demandée.
+        La sous-phase et ses matchs sont créés dans une seule transaction.
+        Le nom doit être distinct de ceux des autres sous-phases de la phase parente.
       requestBody:
         required: true
         description: Paramètres de génération et de planification de la poule
@@ -630,7 +630,8 @@ paths:
             examples:
               default:
                 value:
-                  phaseId: phase_1
+                  parentPhaseId: phase_poules
+                  name: Poule A
                   startTime: '2026-06-20T09:00:00Z'
                   gameDurationMinutes: 12
                   breakDurationMinutes: 3
@@ -643,7 +644,7 @@ paths:
                   assignReferees: true
       responses:
         '201':
-          description: Matchs de la poule créés
+          description: Matchs créés, avec leur nouvelle phase
           content:
             application/json:
               schema:
@@ -1411,17 +1412,23 @@ components:
 
     GeneratePoolGamesRequest:
       type: object
-      description: Paramètres de création du calendrier d'une poule sur un terrain.
+      description: Paramètres de création d'une poule et de ses matchs sur un terrain.
       required:
-        - phaseId
+        - parentPhaseId
+        - name
         - court
         - teamIds
         - assignReferees
       properties:
-        phaseId:
+        parentPhaseId:
           type: string
           minLength: 1
-          description: Identifiant de la phase de poules
+          description: Identifiant de la phase parente de la nouvelle poule.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Nom de la nouvelle poule.
         startTime:
           type: string
           format: date-time
@@ -1440,6 +1447,7 @@ components:
         court:
           type: string
           minLength: 1
+          maxLength: 255
           description: Terrain utilisé par tous les matchs
         teamIds:
           type: array

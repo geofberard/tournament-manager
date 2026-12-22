@@ -87,7 +87,8 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
     @Override
     public ResponseEntity<List<Game>> generatePoolGames(GeneratePoolGamesRequest request) {
         var command = new GeneratePoolGamesUseCase.Command(
-                request.getPhaseId(),
+                request.getParentPhaseId(),
+                request.getName(),
                 request.getStartTime() == null
                         ? null
                         : request.getStartTime().withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime(),

@@ -12,7 +12,8 @@ public interface GeneratePoolGamesUseCase {
     List<Game> generate(Command command);
 
     record Command(
-            String phaseId,
+            String parentPhaseId,
+            String name,
             LocalDateTime startTime,
             Duration gameDuration,
             Duration breakDuration,
