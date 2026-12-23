@@ -1,12 +1,15 @@
 package com.gberard.tournament.domain.service;
 
+import com.gberard.tournament.domain.exception.GameWriteException;
 import com.gberard.tournament.domain.model.Game;
 import com.gberard.tournament.domain.model.Phase;
 import com.gberard.tournament.domain.model.Team;
+import com.gberard.tournament.domain.model.score.SimpleScore;
 import com.gberard.tournament.domain.port.input.GameService;
 import com.gberard.tournament.domain.port.output.GameRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
@@ -26,6 +29,24 @@ public class GameServiceImpl implements GameService {
     @Override
     public Game update(Game game) {
         return gameRepository.save(validatePosition(game));
+    }
+
+    @Override
+    @Transactional
+    public SimpleScore updateScore(String gameId, SimpleScore score) {
+        Game game = requireGame(gameId);
+        return gameRepository.save(game.withScore(score)).score().orElseThrow();
+    }
+
+    @Override
+    @Transactional
+    public void deleteScore(String gameId) {
+        gameRepository.save(requireGame(gameId).withoutScore());
+    }
+
+    private Game requireGame(String gameId) {
+        return gameRepository.findById(gameId).orElseThrow(() ->
+                new GameWriteException(GameWriteException.Reason.GAME_NOT_FOUND, "Unknown game " + gameId));
     }
 
     @Override

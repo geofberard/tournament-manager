@@ -1,21 +1,15 @@
 package com.gberard.tournament.application.api;
 
-import java.util.Optional;
-
+import com.gberard.tournament.domain.model.score.SimpleScore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.gberard.tournament.application.mapper.GameScoreMapper;
-import com.gberard.tournament.domain.model.Game;
-import com.gberard.tournament.domain.model.GameBuilder;
 import com.gberard.tournament.domain.port.input.GameService;
-import com.gberard.tournament.domain.port.input.TeamService;
 import com.gberard.tournament.generated.api.ScoresApiDelegate;
 import com.gberard.tournament.generated.model.GameScore;
 import com.gberard.tournament.generated.model.UpsertGameScoreRequest;
-
-import jakarta.persistence.EntityNotFoundException;
 
 @Service
 public class ScoresApiDelegateImpl implements ScoresApiDelegate {
@@ -23,13 +17,9 @@ public class ScoresApiDelegateImpl implements ScoresApiDelegate {
     @Autowired
     public GameService gameService;
 
-    @Autowired
-    public TeamService teamService;
-
     @Override
     public ResponseEntity<Void> deleteGameScore(String gameId) {
-        Game matchingGame = findGameOrThrow(gameId);
-        gameService.update(GameBuilder.from(matchingGame).eraseScore().build());
+        gameService.deleteScore(gameId);
 
         return ResponseEntity.noContent().build();
     }
@@ -41,17 +31,7 @@ public class ScoresApiDelegateImpl implements ScoresApiDelegate {
 
     @Override
     public ResponseEntity<GameScore> upsertGameScore(String gameId, UpsertGameScoreRequest upsertGameScoreRequest) {
-        Game matchingGame = findGameOrThrow(gameId);
-
-        Game updatedGame = gameService.update(GameBuilder.from(matchingGame)
-                .score(GameScoreMapper.toDomain(upsertGameScoreRequest, matchingGame.teams()))
-                .build());
-
-        return ResponseEntity.ok(GameScoreMapper.toApi(updatedGame.score().get(), matchingGame.teams()));
-    }
-
-    private com.gberard.tournament.domain.model.Game findGameOrThrow(String id) {
-        return gameService.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Unknown game " + id));
+        var score = gameService.updateScore(gameId, new SimpleScore(upsertGameScoreRequest.getPointsByTeam()));
+        return ResponseEntity.ok(GameScoreMapper.toApi(score));
     }
 }
