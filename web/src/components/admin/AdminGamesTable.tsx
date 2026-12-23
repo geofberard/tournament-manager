@@ -1,3 +1,4 @@
+import { getGameContestants } from '../../services/gameContestants'
 import { Box, Card, Chip, IconButton, Tooltip, Typography } from '@mui/material'
 import SportsIcon from '@mui/icons-material/Sports'
 import {
@@ -62,7 +63,7 @@ const formatGameScore = (team1Score: number | null, team2Score: number | null) =
   `${formatScore(team1Score)} - ${formatScore(team2Score)}`
 
 const toAdminGameRow = (game: Game): AdminGameRow => {
-  const teams = Array.from(game.contestants)
+  const teams = getGameContestants(game)
   const team1 = teams[0]
   const team2 = teams[1]
   const team1Score = getTeamScore(game, team1?.id)

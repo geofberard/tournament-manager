@@ -202,10 +202,10 @@ describe('TeamResultsView', () => {
       phase,
       court: 'Terrain 1',
       status: GameStatus.Completed,
-      contestants: new Set([
-        { id: 'team-2', name: 'Tigres' },
-        { id: 'team-3', name: 'Lions' },
-      ]),
+      contestants: [
+        { team: { id: 'team-2', name: 'Tigres' } },
+        { team: { id: 'team-3', name: 'Lions' } },
+      ],
       score: { pointsByTeam: { 'team-2': 21, 'team-3': 18 } },
     }))
     vi.mocked(useGames).mockReturnValue({

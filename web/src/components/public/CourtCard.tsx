@@ -1,7 +1,8 @@
+import { getGameContestants } from '../../services/gameContestants'
 import { Card, CardActionArea, CardContent, Divider, Stack, Typography } from '@mui/material'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import type { CourtSchedule } from '../../services/courtSchedule'
-import { formatGameTime, getGameTeams, getTeamPoints, hasScore } from '../../services/courtSchedule'
+import { formatGameTime, getTeamPoints, hasScore } from '../../services/courtSchedule'
 import type { Game } from '../../services/gamesService'
 import { LiveGameScore } from './LiveGameScore'
 import { LiveChip } from '../shared/LiveChip'
@@ -14,13 +15,13 @@ type CourtCardProps = {
 
 const formatNextGame = (game: Game) => {
   const time = formatGameTime(game)
-  return `${time ? `${time} · ` : ''}${getGameTeams(game).map((team) => team.name).join(' vs ')}`
+  return `${time ? `${time} · ` : ''}${getGameContestants(game).map((team) => team.name).join(' vs ')}`
 }
 
 const Scoreboard = ({ schedule }: { schedule: CourtSchedule }) => {
   const game = schedule.currentGame
   const [nextGame] = schedule.upcomingGames
-  const teams = game ? getGameTeams(game) : []
+  const teams = game ? getGameContestants(game) : []
 
   return (
     <>

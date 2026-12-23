@@ -1,12 +1,13 @@
+import { getGameContestants } from '../../services/gameContestants'
 import { Box, Typography } from '@mui/material'
-import { formatGameTime, getGameTeams } from '../../services/courtSchedule'
+import { formatGameTime } from '../../services/courtSchedule'
 import type { Game } from '../../services/gamesService'
 
 export const AdminCourtMatch = ({ game, label }: { game?: Game | null, label?: string }) => {
   if (!game) return <Box component="span" sx={{ display: { xs: 'none', md: 'block' } }}>—</Box>
 
   const time = formatGameTime(game)
-  const teams = getGameTeams(game)
+  const teams = getGameContestants(game)
   const stacked = Boolean(label)
 
   return (

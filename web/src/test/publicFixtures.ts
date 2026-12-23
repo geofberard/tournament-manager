@@ -15,7 +15,7 @@ export const buildGame = ({ teams = ['Aigles', 'Lions'], points, ...overrides }:
     status: 'scheduled',
     time: new Date('2020-06-18T10:00:00Z'),
     phase: { id: 'phase-1', type: 'POOL', name: 'Phase 1', order: 1 },
-    contestants: new Set(contestants),
+    contestants: contestants.map((team) => ({ team })),
     score: {
       pointsByTeam: points
         ? { [contestants[0].id]: points[0], [contestants[1].id]: points[1] }

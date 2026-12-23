@@ -29,10 +29,10 @@ const baseGame: Game = {
   time: new Date('2026-05-01T18:30:00Z'),
   court: 'Terrain 1',
   status: 'scheduled',
-  contestants: new Set([
-    { id: 'team-1', name: 'Tigres' },
-    { id: 'team-2', name: 'Lions' },
-  ]),
+  contestants: [
+    { team: { id: 'team-1', name: 'Tigres' } },
+    { team: { id: 'team-2', name: 'Lions' } },
+  ],
   referee: undefined,
   score: { pointsByTeam: { 'team-1': 0, 'team-2': 0 } },
 } as Game

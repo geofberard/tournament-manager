@@ -14,7 +14,7 @@ info:
 
     Principes de conception :
     - une équipe ne contient pour l'instant qu'un identifiant et un nom
-    - un match référence un ensemble d'équipes participantes
+    - un match référence des équipes ou des résultats d’autres matchs
     - un score est toujours simple, sur un seul set
     - le score est manipulé via une sous-ressource dédiée `/games/{gameId}/score`
     - le classement est calculé depuis les matchs d'une phase via `/phases/{phaseId}/games/statistics`
@@ -36,7 +36,7 @@ tags:
     description: |
       Gestion des matchs.
       Un match possède une date planifiée, un terrain, un statut
-      et un ensemble d'équipes participantes sans doublon.
+      et des participants ordonnés.
   - name: Scores
     description: |
       Gestion du score d'un match.
@@ -505,10 +505,12 @@ paths:
                       court: Court A
                       status: scheduled
                       contestants:
-                        - id: team_1
-                          name: Les Furets
-                        - id: team_2
-                          name: Les Blaireaux
+                        - team:
+                            id: team_1
+                            name: Les Furets
+                        - team:
+                            id: team_2
+                            name: Les Blaireaux
                       score: null
 
     post:
@@ -518,13 +520,9 @@ paths:
       description: |
         Crée un nouveau match.
 
-        Le match référence un ensemble d'équipes participantes, représenté côté contrat
-        par un tableau sans doublon (`uniqueItems: true`).
-
-        Dans cette première version :
-        - un match contient au moins 2 équipes
-        - les équipes doivent déjà exister
-        - le score n'est pas fourni ici ; il est géré via `/games/{gameId}/score`
+        Fournir deux participants ordonnés via `contestants`. Un participant peut être une équipe,
+        le vainqueur ou le perdant d'un match existant.
+        Le score est géré via `/api/games/{gameId}/score`.
       requestBody:
         required: true
         description: Informations de création du match
@@ -535,11 +533,12 @@ paths:
             examples:
               default:
                 value:
+                  phaseId: phase_1
                   time: '2026-03-15T18:30:00Z'
                   court: Court A
-                  contestantIds:
-                    - team_1
-                    - team_2
+                  contestants:
+                    - teamId: team_1
+                    - teamId: team_2
       responses:
         '201':
           description: Match créé
@@ -548,18 +547,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/Game'
         '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          description: Une ou plusieurs équipes référencées sont introuvables
+          description: INVALID_CONTESTANTS si les participants sont absents ou invalides.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                unknownTeam:
-                  value:
-                    code: TEAM_NOT_FOUND
-                    message: One or more teams do not exist
+        '404':
+          description: TEAM_NOT_FOUND, PHASE_NOT_FOUND ou SOURCE_GAME_NOT_FOUND selon la référence introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/games/bulk-update:
     post:
@@ -738,12 +736,14 @@ paths:
             examples:
               default:
                 value:
+                  phaseId: phase_1
                   time: '2026-03-15T19:00:00Z'
                   court: Court B
-                  status: scheduled
-                  contestantIds:
-                    - team_1
-                    - team_2
+                  contestants:
+                    - rule:
+                        sourceGameId: game_7
+                        outcome: WINNER
+                    - teamId: team_2
       responses:
         '200':
           description: Match mis à jour
@@ -752,9 +752,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/Game'
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: INVALID_CONTESTANTS pour une sélection invalide ou GAME_DEPENDENCY_CYCLE pour une référence circulaire.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
-          $ref: '#/components/responses/NotFound'
+          description: GAME_NOT_FOUND, TEAM_NOT_FOUND, PHASE_NOT_FOUND ou SOURCE_GAME_NOT_FOUND selon la référence introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
     delete:
       tags: [Games]
@@ -766,6 +774,12 @@ paths:
           description: Match supprimé
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: GAME_IN_USE si un autre match dépend du résultat de ce match.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/games/{gameId}/score:
     parameters:
@@ -806,9 +820,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/GameScore'
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: INVALID_GAME_SCORE si les points ne correspondent pas aux équipes du match.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: GAME_CONTESTANTS_PENDING tant que les deux équipes ne sont pas connues.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
     delete:
       tags: [Scores]
@@ -1159,12 +1183,9 @@ components:
           $ref: '#/components/schemas/GameStatus'
         contestants:
           type: array
-          description: |
-            Ensemble des équipes participant au match.
-          minItems: 2
-          uniqueItems: true
+          description: Participants dans l'ordre du match.
           items:
-            $ref: '#/components/schemas/Team'
+            $ref: '#/components/schemas/GameContestantSlot'
         referee:
           allOf:
             - $ref: '#/components/schemas/Team'
@@ -1315,13 +1336,49 @@ components:
           nullable: true
           description: Type sportif optionnel de la phase.
 
+    GameOutcome:
+      type: string
+      enum: [WINNER, LOSER]
+
+    GameOutcomeRule:
+      type: object
+      required: [sourceGameId, outcome]
+      properties:
+        sourceGameId:
+          type: string
+          minLength: 1
+        outcome:
+          $ref: '#/components/schemas/GameOutcome'
+
+    GameContestantChoice:
+      type: object
+      description: Choisir exactement une équipe ou une règle. Seul le serveur renseigne l’équipe issue d’une règle.
+      minProperties: 1
+      maxProperties: 1
+      additionalProperties: false
+      properties:
+        teamId:
+          type: string
+          minLength: 1
+        rule:
+          $ref: '#/components/schemas/GameOutcomeRule'
+
+    GameContestantSlot:
+      type: object
+      description: Une équipe absente reste à déterminer. La règle est conservée lorsque l’équipe est connue.
+      properties:
+        team:
+          $ref: '#/components/schemas/Team'
+        rule:
+          $ref: '#/components/schemas/GameOutcomeRule'
+
     CreateGameRequest:
       type: object
       description: Payload utilisé pour créer un match.
       required:
         - phaseId
         - court
-        - contestantIds
+        - contestants
       properties:
         phaseId:
           type: string
@@ -1339,15 +1396,13 @@ components:
           minLength: 1
           description: Nom ou libellé du terrain
           examples: [Court A]
-        contestantIds:
+        contestants:
           type: array
-          description: |
-            Ensemble des identifiants des équipes participantes.
           minItems: 2
-          uniqueItems: true
+          maxItems: 2
+          description: Deux participants ordonnés.
           items:
-            type: string
-            examples: [team_1]
+            $ref: '#/components/schemas/GameContestantChoice'
         refereeId:
           type: string
           nullable: true
@@ -1357,11 +1412,12 @@ components:
       description: |
         Payload utilisé pour modifier un match existant.
 
-        Cette opération ne permet pas de modifier le score.
+        Cette opération ne permet pas de saisir un score. Si les équipes changent,
+        le score existant est supprimé.
       required:
         - phaseId
         - court
-        - contestantIds
+        - contestants
       properties:
         phaseId:
           type: string
@@ -1379,15 +1435,13 @@ components:
           minLength: 1
           description: Nouveau nom ou libellé du terrain
           examples: [Court B]
-        contestantIds:
+        contestants:
           type: array
-          description: |
-            Nouvel ensemble des identifiants des équipes participantes.
           minItems: 2
-          uniqueItems: true
+          maxItems: 2
+          description: Deux participants ordonnés.
           items:
-            type: string
-            examples: [team_1]
+            $ref: '#/components/schemas/GameContestantChoice'
         refereeId:
           type: string
           nullable: true

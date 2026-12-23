@@ -29,7 +29,7 @@ describe('useGame', () => {
       time: new Date('2026-05-01T18:30:00Z'),
       court: 'Central',
       status: GameStatus.Scheduled,
-      contestants: new Set([{ id: 'team-2', name: 'Tigres' }]),
+      contestants: [{ team: { id: 'team-2', name: 'Tigres' } }],
       referee: undefined,
       score: { pointsByTeam: {} },
     })

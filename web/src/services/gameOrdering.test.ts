@@ -10,7 +10,7 @@ const game = (id: string, position?: number): Game => ({
   time: undefined,
   court: 'Terrain 1',
   status: GameStatus.Scheduled,
-  contestants: new Set(),
+  contestants: [],
   referee: undefined,
   score: { pointsByTeam: {} },
 })

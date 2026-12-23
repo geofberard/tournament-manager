@@ -13,7 +13,7 @@ describe('AdminCourtList', () => {
         court: 'Terrain 1',
         status: 'scheduled',
         time: new Date('2020-06-18T10:00:00Z'),
-        contestants: new Set([{ id: 't1', name: 'Aigles' }, { id: 't2', name: 'Lions' }]),
+        contestants: [{ team: { id: 't1', name: 'Aigles' } }, { team: { id: 't2', name: 'Lions' } }],
         referee: { id: 't7', name: 'Panthères' },
         phase: { id: 'phase-1', type: 'POOL', name: 'Phase 1', order: 1 },
         score: { pointsByTeam: {} },
@@ -24,7 +24,7 @@ describe('AdminCourtList', () => {
         court: 'Terrain 1',
         status: 'scheduled',
         time: new Date('2099-06-18T12:00:00Z'),
-        contestants: new Set([{ id: 't3', name: 'Tigres' }, { id: 't4', name: 'Ours' }]),
+        contestants: [{ team: { id: 't3', name: 'Tigres' } }, { team: { id: 't4', name: 'Ours' } }],
         phase: { id: 'phase-1', type: 'POOL', name: 'Phase 1', order: 1 },
         score: { pointsByTeam: {} },
       },
@@ -34,13 +34,13 @@ describe('AdminCourtList', () => {
         court: 'Terrain 2',
         status: 'completed',
         time: new Date('2026-06-18T08:00:00Z'),
-        contestants: new Set([{ id: 't5', name: 'Loups' }, { id: 't6', name: 'Renards' }]),
+        contestants: [{ team: { id: 't5', name: 'Loups' } }, { team: { id: 't6', name: 'Renards' } }],
         phase: { id: 'phase-1', type: 'POOL', name: 'Phase 1', order: 1 },
         score: { pointsByTeam: {} },
       },
     ]
 
-    games.push({ ...games[1], id: 'game-4', position: 4, contestants: new Set([{ id: 't8', name: 'Koalas' }, { id: 't9', name: 'Pumas' }]) })
+    games.push({ ...games[1], id: 'game-4', position: 4, contestants: [{ team: { id: 't8', name: 'Koalas' } }, { team: { id: 't9', name: 'Pumas' } }] })
     render(<AdminCourtList schedules={buildCourtSchedules(games)} />)
     const row = screen.getByRole('button', { name: /Terrain 1/ })
     expect(screen.getByText('En jeu')).toBeInTheDocument()

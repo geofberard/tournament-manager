@@ -9,7 +9,7 @@ it('stacks teams in the summary and keeps the full matchup in the expanded sched
     court: 'Central',
     status: 'scheduled',
     phase: { id: 'phase-1', type: 'POOL', name: 'Poule A', order: 1 },
-    contestants: new Set([{ id: 'a', name: 'Aigles' }, { id: 'b', name: 'Lions' }]),
+    contestants: [{ team: { id: 'a', name: 'Aigles' } }, { team: { id: 'b', name: 'Lions' } }],
     referee: { id: 'c', name: 'Panthères' },
     score: { pointsByTeam: {} },
   }

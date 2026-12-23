@@ -17,8 +17,8 @@ it('shows scheduled matches and their details even when teams are undetermined',
   const time = new Date('2100-01-01T10:00:00Z')
   vi.mocked(useGames).mockReturnValue({
     games: [
-      { id: 'game-1', phase, court: 'Terrain 1', status: GameStatus.Scheduled, time, score: { pointsByTeam: {} }, contestants: new Set() },
-      { id: 'game-2', phase: otherPhase, court: 'Terrain 2', status: GameStatus.Scheduled, time, score: { pointsByTeam: {} }, contestants: new Set([currentTeam]) },
+      { id: 'game-1', phase, court: 'Terrain 1', status: GameStatus.Scheduled, time, score: { pointsByTeam: {} }, contestants: [] },
+      { id: 'game-2', phase: otherPhase, court: 'Terrain 2', status: GameStatus.Scheduled, time, score: { pointsByTeam: {} }, contestants: [{ team: currentTeam }] },
     ],
     isLoading: false,
     errorMessage: null,

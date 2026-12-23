@@ -6,7 +6,6 @@ import {
   Button,
   Divider,
   FormControl,
-  FormHelperText,
   InputLabel,
   MenuItem,
   Select,
@@ -37,11 +36,12 @@ export const ManageGameForm = ({
   teams,
   titleLabel,
 }: ManageGameFormProps) => {
-  const [formValue, setFormValue] = useState<GamePayload>(initialValue)
-  const [contestantIds, setContestantIds] = useState<string[]>(() => {
-    const initialContestantIds = [...initialValue.contestantIds]
-    return [initialContestantIds[0] ?? '', initialContestantIds[1] ?? '']
-  })
+  const [formValue, setFormValue] = useState<GamePayload>(() => ({
+    ...initialValue,
+    contestants: [initialValue.contestants[0] ?? {}, initialValue.contestants[1] ?? {}],
+  }))
+  const { contestants } = formValue
+  const hasPending = contestants.some((contestant) => !contestant.teamId)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -60,22 +60,17 @@ export const ManageGameForm = ({
   }
 
   const handleContestantChange = (index: number) => (event: SelectChangeEvent) => {
-    const previousTeamId = contestantIds[index]
-    const updatedContestantIds = [...contestantIds]
-    updatedContestantIds[index] = event.target.value
-    setContestantIds(updatedContestantIds)
-
-    setFormValue((currentValue) => {
-      const pointsByTeam = previousTeamId
-        ? Object.fromEntries(
-            Object.entries(currentValue.pointsByTeam ?? {}).filter(([teamId]) => teamId !== previousTeamId),
-          )
-        : currentValue.pointsByTeam
-
+    const choice = { teamId: event.target.value }
+    setFormValue((current) => {
+      const updated = [...current.contestants]
+      const previousTeamId = updated[index].teamId
+      updated[index] = choice
+      const points = { ...current.pointsByTeam }
+      if (previousTeamId) delete points[previousTeamId]
       return {
-        ...currentValue,
-        contestantIds: new Set(updatedContestantIds.filter(Boolean)),
-        pointsByTeam: pointsByTeam && Object.keys(pointsByTeam).length > 0 ? pointsByTeam : null,
+        ...current,
+        contestants: updated,
+        pointsByTeam: Object.keys(points).length && updated.every((slot) => slot.teamId) ? points : null,
       }
     })
   }
@@ -103,14 +98,12 @@ export const ManageGameForm = ({
     event.preventDefault()
     setSubmitError(null)
 
-    if (contestantIds.some((teamId) => !teamId) || new Set(contestantIds).size !== 2) {
-      setSubmitError('Selectionnez exactement deux equipes.')
+    if (contestants.some((slot) => !slot.teamId && !slot.rule)) {
+      setSubmitError('Sélectionnez deux participants.')
       return
     }
 
-    const scoreCount = contestantIds.filter(
-      (teamId) => formValue.pointsByTeam?.[teamId] !== undefined,
-    ).length
+    const scoreCount = Object.keys(formValue.pointsByTeam ?? {}).length
 
     if (scoreCount === 1) {
       setSubmitError('Renseignez le score des deux equipes ou laissez les deux scores vides.')
@@ -133,12 +126,7 @@ export const ManageGameForm = ({
       await onSubmit({
         ...formValue,
         court: formValue.court.trim(),
-        pointsByTeam:
-          scoreCount === 2
-            ? Object.fromEntries(
-                contestantIds.map((teamId) => [teamId, formValue.pointsByTeam![teamId]]),
-              )
-            : null,
+        pointsByTeam: hasPending ? null : formValue.pointsByTeam,
         refereeId: formValue.refereeId || undefined,
       })
     } catch (error) {
@@ -185,16 +173,17 @@ export const ManageGameForm = ({
 
         <Stack spacing={1.5}>
           <Stack spacing={0.5}>
-            <Typography fontWeight={700}>Equipes et score</Typography>
+            <Typography fontWeight={700}>Participants et score</Typography>
             <Typography color="text.secondary" variant="body2">
-              Le score est facultatif, mais doit etre renseigne pour les deux equipes.
+              {hasPending
+                ? 'Le score pourra être saisi lorsque les deux équipes seront connues.'
+                : 'Le score est facultatif, mais doit être renseigné pour les deux équipes.'}
             </Typography>
           </Stack>
 
-          {[0, 1].map((index) => {
-            const teamId = contestantIds[index] ?? ''
-            const otherTeamId = contestantIds[index === 0 ? 1 : 0]
-            const score = teamId ? formValue.pointsByTeam?.[teamId] : undefined
+          {contestants.map((contestant, index) => {
+            const { teamId } = contestant
+            const score = teamId && !hasPending ? formValue.pointsByTeam?.[teamId] : undefined
 
             return (
               <Box
@@ -212,17 +201,17 @@ export const ManageGameForm = ({
                     label={`Equipe ${index + 1}`}
                     labelId={`game-contestant-${index}-label`}
                     onChange={handleContestantChange(index)}
-                    value={teamId}
+                    value={teamId ?? ''}
                   >
                     {teams.map((team) => (
-                      <MenuItem disabled={team.id === otherTeamId} key={team.id} value={team.id}>
+                      <MenuItem key={team.id} value={team.id}>
                         {team.name}
                       </MenuItem>
                     ))}
                   </Select>
                 </FormControl>
                 <TextField
-                  disabled={!teamId}
+                  disabled={!teamId || hasPending}
                   fullWidth
                   label={`Score Equipe ${index + 1}`}
                   onChange={teamId ? handleScoreChange(teamId) : undefined}
@@ -233,7 +222,6 @@ export const ManageGameForm = ({
               </Box>
             )
           })}
-          <FormHelperText>Selectionnez exactement 2 equipes differentes.</FormHelperText>
         </Stack>
 
         <FormControl fullWidth>

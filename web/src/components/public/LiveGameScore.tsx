@@ -1,6 +1,7 @@
+import { getGameContestants } from '../../services/gameContestants'
 import { Box, Stack, Typography } from '@mui/material'
 import type { Game } from '../../services/gamesService'
-import { getGameTeams, getTeamPoints, hasScore } from '../../services/courtSchedule'
+import { getTeamPoints, hasScore } from '../../services/courtSchedule'
 import { LiveChip } from '../shared/LiveChip'
 
 type LiveGameScoreProps = {
@@ -19,7 +20,7 @@ export const LiveGameScore = ({ game, size = 'regular' }: LiveGameScoreProps) =>
 
   const isLarge = size === 'large'
   const teamNameSx = { overflowWrap: 'break-word', fontWeight: 600, fontSize: isLarge ? { xs: 16, md: 20 } : 16 } as const
-  const [firstTeam, secondTeam] = getGameTeams(game)
+  const [firstTeam, secondTeam] = getGameContestants(game)
   const showScore = hasScore(game)
   const formatPoints = (teamId?: string) => (teamId ? getTeamPoints(game, teamId) ?? 0 : 0)
 

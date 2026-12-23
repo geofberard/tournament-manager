@@ -1,10 +1,11 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { getGameById, listGames, generateMultiPoolGames, generatePoolGames, bulkUpdateGames, deleteGame } from './gamesService'
+import { updateGame, getGameById, listGames, generateMultiPoolGames, generatePoolGames, bulkUpdateGames, deleteGame } from './gamesService'
 import type { Game } from './apiClient'
 
 vi.mock('./apiClient', () => ({
   gamesApi: {
     listGames: vi.fn(),
+    updateGame: vi.fn(),
     getGameById: vi.fn(),
     generateMultiPoolGames: vi.fn(),
     generatePoolGames: vi.fn(),
@@ -26,6 +27,24 @@ describe('gamesService', () => {
     getGameByIdMock.mockReset()
   })
 
+  it('should send only the rule for an occupied slot supplied by a match result', async () => {
+    const rule = { sourceGameId: 'semi', outcome: 'WINNER' as const }
+    gamesApiMock.updateGame.mockResolvedValueOnce({
+      id: 'final', position: 1, phase: { id: 'phase', name: 'Finale', order: 1 }, phasePath: [],
+      court: 'Central', status: 'scheduled', contestants: [], score: { pointsByTeam: {} },
+    })
+
+    await updateGame('final', {
+      phaseId: 'phase', court: 'Central', pointsByTeam: null,
+      contestants: [{ teamId: 'qualified', rule }, { teamId: 'direct' }],
+    })
+
+    expect(gamesApiMock.updateGame).toHaveBeenCalledWith({
+      gameId: 'final',
+      updateGameRequest: expect.objectContaining({ contestants: [{ rule }, { teamId: 'direct' }] }),
+    })
+  })
+
   it('should return games from gamesApi.listGames', async () => {
     const games = [
       {
@@ -34,7 +53,7 @@ describe('gamesService', () => {
         time: new Date('2026-05-01T18:30:00Z'),
         court: 'Central',
         status: 'scheduled',
-        contestants: new Set([{ id: 'team-1', name: 'Aigles' }]),
+        contestants: [{ team: { id: 'team-1', name: 'Aigles' } }],
         referee: undefined,
         score: { pointsByTeam: { 'team-1': 0 } },
       },
@@ -56,7 +75,7 @@ describe('gamesService', () => {
       time: new Date('2026-05-01T18:30:00Z'),
       court: 'Central',
       status: 'scheduled',
-      contestants: new Set([{ id: 'team-1', name: 'Aigles' }]),
+      contestants: [{ team: { id: 'team-1', name: 'Aigles' } }],
       referee: undefined,
       score: { pointsByTeam: { 'team-1': 0 } },
     } as Game

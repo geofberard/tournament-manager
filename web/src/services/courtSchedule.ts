@@ -24,7 +24,7 @@ export const hasValidTime = (game: Game): game is Game & { time: Date } =>
 export const formatGameTime = (game: Game): string | null =>
   hasValidTime(game) ? timeFormatter.format(game.time) : null
 
-export const getGameTeams = (game: Game) => Array.from(game.contestants)
+export const getGameTeams = (game: Game) => game.contestants.flatMap((slot) => slot.team ? [slot.team] : [])
 
 export const getTeamPoints = (game: Game, teamId: string): number | null =>
   game.score?.pointsByTeam?.[teamId] ?? null
