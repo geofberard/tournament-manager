@@ -68,5 +68,16 @@ describe('game status display', () => {
     expect(statusColorByValue).toEqual({ completed: 'default', in_progress: 'success', scheduled: 'info' })
   })
 
+  it('should leave a pending match scheduled and show the next playable match', () => {
+    const pending = game({
+      contestants: [
+        { rule: { sourceGameId: 'semi', outcome: 'WINNER' } },
+        { team: { id: 'team-2', name: 'Lynx' } },
+      ],
+    })
+    const playable = game({ id: 'playable', position: 2 })
 
+    expect(getDisplayedGameStatus(pending, [pending, playable], now)).toBe('scheduled')
+    expect(getDisplayedGameStatus(playable, [pending, playable], now)).toBe('in_progress')
+  })
 })

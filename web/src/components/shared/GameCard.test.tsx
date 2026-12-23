@@ -70,6 +70,26 @@ describe('GameCard', () => {
     expect(screen.queryByText(/Arbitre/)).not.toBeInTheDocument()
   })
 
+  it('should label a pending contestant in its slot and hide the score action', () => {
+    // GIVEN
+    const team = { id: 'team-1', name: 'Aigles' }
+
+    // WHEN
+    renderCard({
+      ...baseGame,
+      status: GameStatus.Scheduled,
+      contestants: [{ rule: { outcome: 'LOSER', sourceGameId: 'semifinal' } }, { team }],
+      referee: undefined,
+      score: { pointsByTeam: {} },
+    }, 'in_progress')
+
+    // THEN
+    const [first, second] = screen.getAllByRole('listitem')
+    expect(within(first).getByText('Perdant du match semifinal')).toBeInTheDocument()
+    expect(within(second).getByText('Aigles')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Saisir le score' })).not.toBeInTheDocument()
+  })
+
   it('should show all parent phases in order and the match phase separately', () => {
     const root = { id: 'phase-finale', name: 'Phase finale', order: 1 }
     const bracket = { id: 'consolante', name: 'Consolante', order: 1 }

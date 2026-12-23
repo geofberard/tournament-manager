@@ -2,6 +2,7 @@ import { getGameTeams } from '../../services/courtSchedule'
 import { Box, ButtonBase, Stack, TextField, Tooltip, Typography } from '@mui/material'
 import type { FormEvent, KeyboardEvent, MouseEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { hasPendingContestants } from '../../services/gameContestants'
 import type { Game } from '../../services/gamesService'
 
 type EditableGameScoreProps = {
@@ -105,6 +106,10 @@ export const EditableGameScore = ({ game, onSave }: EditableGameScoreProps) => {
       event.preventDefault()
       event.currentTarget.requestSubmit()
     }
+  }
+
+  if (hasPendingContestants(game)) {
+    return <Typography variant="caption" color="text.secondary">Équipes en attente</Typography>
   }
 
   if (!isEditing) {

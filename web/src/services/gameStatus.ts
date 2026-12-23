@@ -1,4 +1,5 @@
 import { GameStatus } from '../generated/api-client'
+import { hasPendingContestants } from './gameContestants'
 import type { Game } from './gamesService'
 
 export type DisplayedGameStatus = 'scheduled' | 'in_progress' | 'completed'
@@ -22,6 +23,7 @@ export const countPendingGamesBefore = (game: Game, allGames: Game[]) => {
   return allGames.filter((candidate) =>
     candidate.court === game.court &&
     candidate.status !== GameStatus.Completed &&
+    !hasPendingContestants(candidate) &&
     candidate.position != null &&
     candidate.position < targetPosition,
   ).length
@@ -33,10 +35,11 @@ export const getDisplayedGameStatus = (
   now = new Date(),
 ): DisplayedGameStatus => {
   if (game.status === GameStatus.Completed) return 'completed'
+  if (hasPendingContestants(game)) return 'scheduled'
 
   const firstScheduledGameOnCourt = allGames
     .filter((candidate) =>
-      candidate.court === game.court && candidate.status === GameStatus.Scheduled,
+      candidate.court === game.court && candidate.status === GameStatus.Scheduled && !hasPendingContestants(candidate),
     )
     .sort((left, right) => {
       const positionDifference =
