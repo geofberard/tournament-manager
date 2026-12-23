@@ -25,7 +25,7 @@ public final class GameMapper {
                 .referee(game.refereeId().map(TeamMapper::toApi).orElse(null))
                 .time(game.time() == null ? null : game.time().atOffset(java.time.ZoneOffset.UTC))
                 .status(com.gberard.tournament.generated.model.GameStatus.valueOf(game.status().name()))
-                .score(game.score().map(score -> GameScoreMapper.toApi(score, game.teams())).orElse(null));
+                .score(game.score().map(GameScoreMapper::toApi).orElse(null));
     }
 
     public static com.gberard.tournament.domain.model.Game toDomain(

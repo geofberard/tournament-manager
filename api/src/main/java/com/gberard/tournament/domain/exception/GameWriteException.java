@@ -14,6 +14,7 @@ public class GameWriteException extends RuntimeException {
 
     public enum Reason {
         INVALID_CONTESTANTS,
+        GAME_NOT_FOUND,
         SOURCE_GAME_NOT_FOUND,
         GAME_DEPENDENCY_CYCLE,
         GAME_IN_USE,

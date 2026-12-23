@@ -1,6 +1,7 @@
 package com.gberard.tournament.application.api;
 
 import com.gberard.tournament.application.photo.TeamHasPhotosException;
+import com.gberard.tournament.domain.exception.GameWriteException;
 import com.gberard.tournament.domain.exception.PhaseHierarchyCycleException;
 import com.gberard.tournament.domain.exception.PhaseHasChildrenException;
 import com.gberard.tournament.domain.exception.PhaseInUseException;
@@ -13,6 +14,17 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler(GameWriteException.class)
+    public ResponseEntity<ErrorResponse> handleGameWrite(GameWriteException exception) {
+        HttpStatus status = switch (exception.reason()) {
+            case GAME_NOT_FOUND, SOURCE_GAME_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case GAME_IN_USE, GAME_CONTESTANTS_PENDING -> HttpStatus.CONFLICT;
+            default -> HttpStatus.BAD_REQUEST;
+        };
+        return ResponseEntity.status(status)
+                .body(new ErrorResponse(exception.reason().name(), exception.getMessage()));
+    }
 
     @ExceptionHandler(PhaseHasChildrenException.class)
     public ResponseEntity<ErrorResponse> handlePhaseHasChildren(PhaseHasChildrenException exception) {

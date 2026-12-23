@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public final class Game implements Identified {
     private final String id;
@@ -59,6 +60,17 @@ public final class Game implements Identified {
         if (hasPendingContestants() && (score.isPresent() || status == GameStatus.COMPLETED)) {
             throw new GameWriteException(GameWriteException.Reason.GAME_CONTESTANTS_PENDING,
                     "The teams must be known before entering a score");
+        }
+        score.ifPresent(this::validateScore);
+    }
+
+    private void validateScore(SimpleScore score) {
+        var points = score.result();
+        var teamIds = teams().stream().map(Team::id).collect(Collectors.toSet());
+        if (points == null || !points.keySet().equals(teamIds)
+                || points.values().stream().anyMatch(value -> value == null || value < 0)) {
+            throw new GameWriteException(GameWriteException.Reason.INVALID_GAME_SCORE,
+                    "Provide one non-negative score per team");
         }
     }
 

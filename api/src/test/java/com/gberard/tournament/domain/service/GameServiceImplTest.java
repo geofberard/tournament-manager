@@ -1,6 +1,9 @@
 package com.gberard.tournament.domain.service;
 
-import static com.gberard.tournament.TestUtils.gameBuilder;
+import java.util.Optional;
+
+import static com.gberard.tournament.TestUtils.*;
+import static org.mockito.Mockito.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -35,8 +38,33 @@ class GameServiceImplTest {
 
         // THEN
         ArgumentCaptor<Game> gameCaptor = ArgumentCaptor.forClass(Game.class);
-        org.mockito.Mockito.verify(gameRepository).save(gameCaptor.capture());
+        verify(gameRepository).save(gameCaptor.capture());
         assertThat(gameCaptor.getValue().position()).isNull();
         assertThat(createdGame.position()).isEqualTo(1L);
+    }
+
+    @Test
+    void shouldSaveTheResultAndCompleteTheGame() {
+        // GIVEN
+        Game game = gameBuilder().build();
+        var score = buildSimpleScore(TEAM_A, 21, TEAM_B, 18);
+        when(gameRepository.findById(game.id())).thenReturn(Optional.of(game));
+        when(gameRepository.save(game.withScore(score))).thenReturn(game.withScore(score));
+
+        // WHEN / THEN
+        assertThat(gameService.updateScore(game.id(), score)).isEqualTo(score);
+    }
+
+    @Test
+    void shouldScheduleTheGameAgainWhenDeletingItsScore() {
+        // GIVEN
+        Game game = buildGame(TEAM_A, 21, TEAM_B, 18);
+        when(gameRepository.findById(game.id())).thenReturn(Optional.of(game));
+
+        // WHEN
+        gameService.deleteScore(game.id());
+
+        // THEN
+        verify(gameRepository).save(game.withoutScore());
     }
 }
