@@ -2,15 +2,13 @@ package com.gberard.tournament.application.mapper;
 
 import static java.util.stream.Collectors.*;
 
-import java.util.List;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.Set;
 
 import com.gberard.tournament.domain.model.GameBuilder;
 import com.gberard.tournament.generated.model.BulkGameChanges;
-import com.gberard.tournament.generated.model.CreateGameRequest;
-import com.gberard.tournament.generated.model.Team;
-import com.gberard.tournament.generated.model.UpdateGameRequest;
+import com.gberard.tournament.domain.port.input.GameService;
 
 public final class GameMapper {
 
@@ -28,52 +26,10 @@ public final class GameMapper {
                 .score(game.score().map(GameScoreMapper::toApi).orElse(null));
     }
 
-    public static com.gberard.tournament.domain.model.Game toDomain(
-            CreateGameRequest request,
-            com.gberard.tournament.domain.model.Phase phase,
-            Set<com.gberard.tournament.domain.model.Team> contestants,
-            Optional<com.gberard.tournament.domain.model.Team> referee
-    ) {
-        return new com.gberard.tournament.domain.model.Game(
-                null,
-                phase,
-                request.getTime() == null ? null : request.getTime().toLocalDateTime(),
-                request.getCourt(),
-                null,
-                contestants.stream().map(team -> new com.gberard.tournament.domain.model.ContestantSlot(team, null)).toList(),
-                referee,
-                com.gberard.tournament.domain.model.GameStatus.SCHEDULED,
-                Optional.empty()
-        );
-    }
-
-    public static com.gberard.tournament.domain.model.Game toDomain(
-            com.gberard.tournament.domain.model.Game existingGame,
-            UpdateGameRequest request,
-            com.gberard.tournament.domain.model.Phase phase,
-            Set<com.gberard.tournament.domain.model.Team> contestants,
-            Optional<com.gberard.tournament.domain.model.Team> referee
-    ) {
-        var updatedGame = GameBuilder.from(existingGame)
-                .phase(phase)
-                .time(request.getTime() == null ? null : request.getTime().toLocalDateTime())
-                .court(request.getCourt())
-                .position(existingGame.position())
-                .contestants(contestants.stream().map(team -> new com.gberard.tournament.domain.model.ContestantSlot(team, null)).toList())
-                .refereeId(referee);
-
-        Set<String> existingContestantIds = existingGame.teams().stream()
-                .map(com.gberard.tournament.domain.model.Team::id)
-                .collect(toSet());
-        Set<String> updatedContestantIds = contestants.stream()
-                .map(com.gberard.tournament.domain.model.Team::id)
-                .collect(toSet());
-
-        if (!existingContestantIds.equals(updatedContestantIds)) {
-            updatedGame.eraseScore();
-        }
-
-        return updatedGame.build();
+    public static GameService.Command toCommand(String phaseId, OffsetDateTime time, String court,
+                                                Set<String> teamIds, String refereeId) {
+        return new GameService.Command(phaseId, time == null ? null : time.toLocalDateTime(), court,
+                teamIds.stream().map(id -> new GameService.ContestantChoice(id, null)).toList(), refereeId);
     }
 
     public static com.gberard.tournament.domain.model.Game applyChanges(

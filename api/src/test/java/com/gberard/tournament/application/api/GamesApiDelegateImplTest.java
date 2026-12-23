@@ -230,11 +230,11 @@ class GamesApiDelegateImplTest {
                 .phaseId(PHASE_A.id())
                 .time(null)
                 .court("Terrain 1")
-                .contestantIds(Set.of(TEAM_A.id(), TEAM_B.id()));
-        when(teamService.findById(TEAM_A.id())).thenReturn(Optional.of(TEAM_A));
-        when(teamService.findById(TEAM_B.id())).thenReturn(Optional.of(TEAM_B));
-        when(phaseService.findById(PHASE_A.id())).thenReturn(Optional.of(PHASE_A));
-        when(gameService.create(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+                .contestantIds(new LinkedHashSet<>(List.of(TEAM_A.id(), TEAM_B.id())));
+        var command = new GameService.Command(PHASE_A.id(), null, "Terrain 1", List.of(
+                new GameService.ContestantChoice(TEAM_A.id(), null),
+                new GameService.ContestantChoice(TEAM_B.id(), null)), null);
+        when(gameService.create(command)).thenReturn(gameBuilder().time(null).build());
 
         // WHEN
         var response = gamesApiDelegate.createGame(request);

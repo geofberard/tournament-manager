@@ -1,6 +1,5 @@
 package com.gberard.tournament.application.api;
 
-import static java.util.stream.Collectors.*;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CREATED;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
@@ -10,7 +9,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -138,30 +136,21 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
     }
 
     @Override
-    public ResponseEntity<Game> createGame(CreateGameRequest createGameRequest) {
-        Set<Team> contestants = createGameRequest.getContestantIds().stream()
-                .map(this::findTeamOrThrow)
-                .collect(toSet());
-
-        Optional<Team> referee = Optional.ofNullable(createGameRequest.getRefereeId())
-                .map(this::findTeamOrThrow);
-
-        Phase phase = findPhaseOrThrow(createGameRequest.getPhaseId());
-
-        var newGame = gameService.create(GameMapper.toDomain(createGameRequest, phase, contestants, referee));
-
-        return ResponseEntity.status(CREATED).body(toApi(newGame));
+    public ResponseEntity<Game> createGame(CreateGameRequest request) {
+        var command = GameMapper.toCommand(request.getPhaseId(), request.getTime(), request.getCourt(),
+                request.getContestantIds(), request.getRefereeId());
+        return ResponseEntity.status(CREATED).body(GameMapper.toApi(gameService.create(command)));
     }
 
     @Override
     public ResponseEntity<Void> deleteGame(String gameId) {
-        gameService.delete(findGameOrThrow(gameId));
+        gameService.delete(gameId);
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public ResponseEntity<Game> getGameById(String gameId) {
-        return ResponseEntity.ok(toApi(findGameOrThrow(gameId)));
+        return ResponseEntity.ok(GameMapper.toApi(findGameOrThrow(gameId)));
     }
 
     @Override
@@ -171,24 +160,10 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
     }
 
     @Override
-    public ResponseEntity<Game> updateGame(String gameId, UpdateGameRequest updateGameRequest) {
-        var existingGame = findGameOrThrow(gameId);
-        Set<Team> contestants = updateGameRequest.getContestantIds().stream()
-                .map(this::findTeamOrThrow)
-                .collect(toSet());
-
-        Optional<Team> referee = Optional.ofNullable(updateGameRequest.getRefereeId())
-                .map(this::findTeamOrThrow);
-
-        Phase phase = findPhaseOrThrow(updateGameRequest.getPhaseId());
-
-        var newGame = gameService.update(GameMapper.toDomain(existingGame, updateGameRequest, phase, contestants, referee));
-
-        return ResponseEntity.ok(toApi(newGame));
-    }
-
-    private Game toApi(com.gberard.tournament.domain.model.Game game) {
-        return toApi(List.of(game)).getFirst();
+    public ResponseEntity<Game> updateGame(String gameId, UpdateGameRequest request) {
+        var command = GameMapper.toCommand(request.getPhaseId(), request.getTime(), request.getCourt(),
+                request.getContestantIds(), request.getRefereeId());
+        return ResponseEntity.ok(GameMapper.toApi(gameService.update(gameId, command)));
     }
 
     private List<Game> toApi(List<com.gberard.tournament.domain.model.Game> games) {
