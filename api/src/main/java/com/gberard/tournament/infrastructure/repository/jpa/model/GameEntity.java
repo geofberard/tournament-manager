@@ -1,8 +1,9 @@
 package com.gberard.tournament.infrastructure.repository.jpa.model;
 
+import com.gberard.tournament.domain.model.ContestantSlot;
 import com.gberard.tournament.domain.model.Game;
 import com.gberard.tournament.domain.model.GameStatus;
-import com.gberard.tournament.domain.model.Team;
+import com.gberard.tournament.domain.model.score.SimpleScore;
 import com.gberard.tournament.infrastructure.serializer.score.DepthOneScoreRaw;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Generated;
@@ -40,13 +41,10 @@ public class GameEntity {
     private GameStatus status;
     private String scoreData;
 
-    @OneToMany
-    @JoinTable(
-            name = "game_teams",
-            joinColumns = @JoinColumn(name = "game_id"),
-            inverseJoinColumns = @JoinColumn(name = "team_id")
-    )
-    private List<TeamEntity> teams;
+    @ElementCollection
+    @CollectionTable(name = "game_contestant_slots", joinColumns = @JoinColumn(name = "game_id"))
+    @OrderColumn(name = "slot")
+    private List<GameContestantSlot> slots;
 
     @ManyToOne
     @JoinColumn(name = "referee_id", referencedColumnName = "id", nullable = true)
@@ -61,38 +59,38 @@ public class GameEntity {
     }
 
     public static Game toDomain(GameEntity entity) {
-        List<Team> teams = entity.teams.stream().map(TeamEntity::toDomain).toList();
+        List<ContestantSlot> contestants = entity.slots.stream().map(GameContestantSlot::toDomain).toList();
+        Optional<SimpleScore> score = Optional.ofNullable(entity.scoreData)
+                .map(data -> DepthOneScoreRaw.deserialize(data, contestants.stream().map(ContestantSlot::team).toList()));
         return new Game(
                 entity.id,
                 PhaseEntity.toDomainPath(entity.phase),
                 entity.time,
                 entity.court,
                 entity.position,
-                teams.stream().map(team -> new com.gberard.tournament.domain.model.ContestantSlot(team, null)).toList(),
+                contestants,
                 Optional.ofNullable(entity.referee).map(TeamEntity::toDomain),
                 entity.status,
-                Optional.ofNullable(entity.scoreData).map(scoreData -> DepthOneScoreRaw.deserialize(scoreData, teams)));
+                score);
     }
 
     public static GameEntity toEntity(Game game) {
-        GameEntity playerEntity = new GameEntity();
-        playerEntity.id = game.id();
-        playerEntity.phaseId = game.phase().id();
-        playerEntity.phase = PhaseEntity.toEntity(game.phase());
-        playerEntity.time = game.time();
-        playerEntity.court = game.court();
-        playerEntity.position = game.position();
-        playerEntity.teams = game.teams().stream().map(TeamEntity::toEntity).toList();
-        playerEntity.referee = game.refereeId().map(TeamEntity::toEntity).orElse(null);
-        playerEntity.status = game.status();
-        game.score().ifPresent(score -> playerEntity.scoreData = DepthOneScoreRaw.serialize(score, game.teams()));
-        return playerEntity;
+        return toEntity(game, PhaseEntity.toEntity(game.phase()));
     }
 
     public static GameEntity toEntity(Game game, PhaseEntity phase) {
-        GameEntity gameEntity = toEntity(game);
-        gameEntity.phase = phase;
-        return gameEntity;
+        GameEntity entity = new GameEntity();
+        entity.id = game.id();
+        entity.phaseId = game.phase().id();
+        entity.phase = phase;
+        entity.time = game.time();
+        entity.court = game.court();
+        entity.position = game.position();
+        entity.slots = game.contestants().stream().map(GameContestantSlot::new).toList();
+        entity.referee = game.refereeId().map(TeamEntity::toEntity).orElse(null);
+        entity.status = game.status();
+        game.score().ifPresent(score -> entity.scoreData = DepthOneScoreRaw.serialize(score, game.teams()));
+        return entity;
     }
 
 }
