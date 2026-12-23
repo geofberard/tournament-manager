@@ -1,5 +1,6 @@
 package com.gberard.tournament.infrastructure.repository.jpa.model;
 
+import com.gberard.tournament.domain.model.Contestant;
 import com.gberard.tournament.domain.model.Game;
 import com.gberard.tournament.domain.model.Phase;
 import com.gberard.tournament.domain.model.PhaseType;
@@ -31,7 +32,7 @@ class GameEntityTest {
                 LocalDateTime.of(2026, 6, 11, 18, 30),
                 "Terrain 1",
                 1000L,
-                List.of(new Team("team_1", "Tigres"), new Team("team_2", "Lynx")),
+                List.of(new Contestant(new Team("team_1", "Tigres"), null), new Contestant(new Team("team_2", "Lynx"), null)),
                 Optional.empty(),
                 com.gberard.tournament.domain.model.GameStatus.SCHEDULED,
                 Optional.empty()

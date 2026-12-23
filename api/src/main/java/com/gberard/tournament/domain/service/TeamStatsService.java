@@ -46,7 +46,7 @@ public class TeamStatsService implements TeamStatsUseCase {
 
     static List<TeamStats> buildTeamsStats(List<Game> games) {
         return games.stream()
-                .flatMap(game -> game.contestants().stream())
+                .flatMap(game -> game.teams().stream())
                 .distinct()
                 .map(team -> buildTeamStats(team, games))
                 .toList();
@@ -54,7 +54,7 @@ public class TeamStatsService implements TeamStatsUseCase {
 
     private static TeamStats buildTeamStats(Team team, List<Game> games) {
         return games.stream()
-                .filter(game -> game.contestants().stream().anyMatch(contestant -> contestant.id().equals(team.id())))
+                .filter(game -> game.teams().stream().anyMatch(contestant -> contestant.id().equals(team.id())))
                 .filter(game -> game.status() == com.gberard.tournament.domain.model.GameStatus.COMPLETED)
                 .reduce(
                         new TeamStatsAccumulator(team),

@@ -21,11 +21,11 @@ public final class GameMapper {
                 .phasePath(game.phasePath().stream().map(PhaseMapper::toApi).toList())
                 .court(game.court())
                 .position(game.position())
-                .contestants(game.contestants().stream().map(TeamMapper::toApi).collect(toSet()))
+                .contestants(game.teams().stream().map(TeamMapper::toApi).collect(toSet()))
                 .referee(game.refereeId().map(TeamMapper::toApi).orElse(null))
                 .time(game.time() == null ? null : game.time().atOffset(java.time.ZoneOffset.UTC))
                 .status(com.gberard.tournament.generated.model.GameStatus.valueOf(game.status().name()))
-                .score(game.score().map(score -> GameScoreMapper.toApi(score, game.contestants())).orElse(null));
+                .score(game.score().map(score -> GameScoreMapper.toApi(score, game.teams())).orElse(null));
     }
 
     public static com.gberard.tournament.domain.model.Game toDomain(
@@ -40,7 +40,7 @@ public final class GameMapper {
                 request.getTime() == null ? null : request.getTime().toLocalDateTime(),
                 request.getCourt(),
                 null,
-                List.copyOf(contestants),
+                contestants.stream().map(team -> new com.gberard.tournament.domain.model.Contestant(team, null)).toList(),
                 referee,
                 com.gberard.tournament.domain.model.GameStatus.SCHEDULED,
                 Optional.empty()
@@ -59,10 +59,10 @@ public final class GameMapper {
                 .time(request.getTime() == null ? null : request.getTime().toLocalDateTime())
                 .court(request.getCourt())
                 .position(existingGame.position())
-                .contestants(List.copyOf(contestants))
+                .contestants(contestants.stream().map(team -> new com.gberard.tournament.domain.model.Contestant(team, null)).toList())
                 .refereeId(referee);
 
-        Set<String> existingContestantIds = existingGame.contestants().stream()
+        Set<String> existingContestantIds = existingGame.teams().stream()
                 .map(com.gberard.tournament.domain.model.Team::id)
                 .collect(toSet());
         Set<String> updatedContestantIds = contestants.stream()

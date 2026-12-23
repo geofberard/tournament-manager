@@ -44,10 +44,10 @@ public class ScoresApiDelegateImpl implements ScoresApiDelegate {
         Game matchingGame = findGameOrThrow(gameId);
 
         Game updatedGame = gameService.update(GameBuilder.from(matchingGame)
-                .score(GameScoreMapper.toDomain(upsertGameScoreRequest, matchingGame.contestants()))
+                .score(GameScoreMapper.toDomain(upsertGameScoreRequest, matchingGame.teams()))
                 .build());
 
-        return ResponseEntity.ok(GameScoreMapper.toApi(updatedGame.score().get(), matchingGame.contestants()));
+        return ResponseEntity.ok(GameScoreMapper.toApi(updatedGame.score().get(), matchingGame.teams()));
     }
 
     private com.gberard.tournament.domain.model.Game findGameOrThrow(String id) {

@@ -1,5 +1,6 @@
 package com.gberard.tournament.domain.model;
 
+import com.gberard.tournament.domain.exception.GameWriteException;
 import com.gberard.tournament.domain.model.score.SimpleScore;
 
 import java.time.LocalDateTime;
@@ -13,7 +14,7 @@ public final class Game implements Identified {
     private final LocalDateTime time;
     private final String court;
     private final Long position;
-    private final List<Team> contestants;
+    private final List<Contestant> contestants;
     private final Optional<Team> refereeId;
     private final GameStatus status;
     private final Optional<SimpleScore> score;
@@ -24,7 +25,7 @@ public final class Game implements Identified {
             LocalDateTime time,
             String court,
             Long position,
-            List<Team> contestants,
+            List<Contestant> contestants,
             Optional<Team> refereeId,
             GameStatus status,
             Optional<SimpleScore> score
@@ -38,7 +39,7 @@ public final class Game implements Identified {
             LocalDateTime time,
             String court,
             Long position,
-            List<Team> contestants,
+            List<Contestant> contestants,
             Optional<Team> refereeId,
             GameStatus status,
             Optional<SimpleScore> score
@@ -55,6 +56,10 @@ public final class Game implements Identified {
         this.refereeId = Objects.requireNonNull(refereeId, "refereeId must not be null");
         this.status = Objects.requireNonNull(status, "status must not be null");
         this.score = Objects.requireNonNull(score, "score must not be null");
+        if (hasPendingContestants() && (score.isPresent() || status == GameStatus.COMPLETED)) {
+            throw new GameWriteException(GameWriteException.Reason.GAME_CONTESTANTS_PENDING,
+                    "The teams must be known before entering a score");
+        }
     }
 
     @Override
@@ -82,8 +87,16 @@ public final class Game implements Identified {
         return position;
     }
 
-    public List<Team> contestants() {
+    public List<Contestant> contestants() {
         return contestants;
+    }
+
+    public List<Team> teams() {
+        return contestants.stream().map(Contestant::team).filter(Objects::nonNull).toList();
+    }
+
+    public boolean hasPendingContestants() {
+        return contestants.stream().anyMatch(contestant -> contestant.team() == null);
     }
 
     public Optional<Team> refereeId() {

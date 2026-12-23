@@ -1,6 +1,7 @@
 package com.gberard.tournament.domain.service;
 
 import com.gberard.tournament.domain.model.Game;
+import com.gberard.tournament.domain.model.Contestant;
 import com.gberard.tournament.domain.model.GameStatus;
 import com.gberard.tournament.domain.model.Phase;
 import com.gberard.tournament.domain.model.Team;
@@ -79,7 +80,7 @@ public class PoolGamePlanningService {
                 plannedGame.time(),
                 court,
                 null,
-                plannedGame.teamPair().teams(),
+                plannedGame.teamPair().teams().stream().map(team -> new Contestant(team, null)).toList(),
                 plannedGame.referee(),
                 GameStatus.SCHEDULED,
                 Optional.empty()
