@@ -38,7 +38,7 @@ describe('TeamGamesView', () => {
           court: 'Terrain 1',
           status: GameStatus.Scheduled,
           time: new Date('2099-01-01T10:00:00Z'),
-          contestants: new Set([{ id: 'team-2', name: 'Tigres' }]),
+          contestants: [{ team: { id: 'team-2', name: 'Tigres' } }],
         },
         {
           id: 'game-2',
@@ -46,7 +46,7 @@ describe('TeamGamesView', () => {
           phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
           court: 'Terrain 1',
           status: GameStatus.Completed,
-          contestants: new Set([{ id: 'team-2', name: 'Tigres' }]),
+          contestants: [{ team: { id: 'team-2', name: 'Tigres' } }],
         },
         {
           id: 'game-before',
@@ -54,7 +54,7 @@ describe('TeamGamesView', () => {
           phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
           court: 'Terrain 1',
           status: GameStatus.Scheduled,
-          contestants: new Set([{ id: 'team-3', name: 'Panthères' }]),
+          contestants: [{ team: { id: 'team-3', name: 'Panthères' } }],
         },
         {
           id: 'game-other-phase',
@@ -62,7 +62,7 @@ describe('TeamGamesView', () => {
           phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
           court: 'Terrain 2',
           status: GameStatus.Scheduled,
-          contestants: new Set([{ id: 'team-4', name: 'Lynx' }]),
+          contestants: [{ team: { id: 'team-4', name: 'Lynx' } }],
         },
         {
           id: 'game-refereed-by-team',
@@ -70,7 +70,7 @@ describe('TeamGamesView', () => {
           phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
           court: 'Terrain 2',
           status: GameStatus.Scheduled,
-          contestants: new Set([{ id: 'team-6', name: 'Lions' }]),
+          contestants: [{ team: { id: 'team-6', name: 'Lions' } }],
           referee: { id: 'team-2', name: 'Tigres' },
         },
         {
@@ -79,7 +79,7 @@ describe('TeamGamesView', () => {
           phase: { id: 'phase-2', name: 'Finale', order: 2, type: 'POOL' },
           court: 'Terrain 2',
           status: GameStatus.Scheduled,
-          contestants: new Set([{ id: 'team-5', name: 'Ours' }]),
+          contestants: [{ team: { id: 'team-5', name: 'Ours' } }],
         },
         {
           id: 'game-refereed-in-other-phase',
@@ -87,7 +87,7 @@ describe('TeamGamesView', () => {
           phase: { id: 'phase-2', name: 'Finale', order: 2, type: 'POOL' },
           court: 'Terrain 3',
           status: GameStatus.Scheduled,
-          contestants: new Set([{ id: 'team-8', name: 'Pumas' }]),
+          contestants: [{ team: { id: 'team-8', name: 'Pumas' } }],
           referee: { id: 'team-2', name: 'Tigres' },
         },
       ] as Game[],
@@ -116,29 +116,26 @@ describe('TeamGamesView', () => {
           id: 'team-game',
           phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
           status: GameStatus.Scheduled,
-          contestants: new Set([
-            { id: 'team-2', name: 'Tigres' },
-            { id: 'team-3', name: 'Panthères' },
-          ]),
+          contestants: [
+            { team: { id: 'team-2', name: 'Tigres' } },
+            { team: { id: 'team-3', name: 'Panthères' } },
+          ],
         },
         {
           id: 'phase-game',
           phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
           status: GameStatus.Scheduled,
-          contestants: new Set([
-            { id: 'team-4', name: 'Lynx' },
-            { id: 'team-5', name: 'Ours' },
-          ]),
+          contestants: [{ team: { id: 'team-4', name: 'Lynx' } }, { team: { id: 'team-5', name: 'Ours' } }],
         },
         {
           id: 'referee-game',
           phase: { id: 'phase-2', name: 'Finale', order: 2, type: 'BRACKET' },
           status: GameStatus.Scheduled,
           time: new Date('2099-01-01T10:00:00Z'),
-          contestants: new Set([
-            { id: 'team-6', name: 'Lions' },
-            { id: 'team-7', name: 'Aigles' },
-          ]),
+          contestants: [
+            { team: { id: 'team-6', name: 'Lions' } },
+            { team: { id: 'team-7', name: 'Aigles' } },
+          ],
           referee: { id: 'team-2', name: 'Tigres' },
         },
       ] as Game[],

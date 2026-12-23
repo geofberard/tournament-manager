@@ -79,7 +79,10 @@ describe('AdminRankingsView', () => {
         phase: final,
         court: 'Terrain central',
         status: GameStatus.Completed,
-        contestants: new Set([{ id: 'team-1', name: 'Tigres' }, { id: 'team-2', name: 'Lions' }]),
+        contestants: [
+          { team: { id: 'team-1', name: 'Tigres' } },
+          { team: { id: 'team-2', name: 'Lions' } },
+        ],
         score: { pointsByTeam: { 'team-1': 21, 'team-2': 18 } },
       }],
       isLoading: false,

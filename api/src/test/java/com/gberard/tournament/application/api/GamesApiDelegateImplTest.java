@@ -40,6 +40,7 @@ import com.gberard.tournament.domain.port.input.TeamService;
 import com.gberard.tournament.generated.model.BulkGameChanges;
 import com.gberard.tournament.generated.model.BulkUpdateGamesRequest;
 import com.gberard.tournament.generated.model.CreateGameRequest;
+import com.gberard.tournament.generated.model.GameContestantChoice;
 import com.gberard.tournament.generated.model.GeneratePoolGamesRequest;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -230,7 +231,8 @@ class GamesApiDelegateImplTest {
                 .phaseId(PHASE_A.id())
                 .time(null)
                 .court("Terrain 1")
-                .contestantIds(new LinkedHashSet<>(List.of(TEAM_A.id(), TEAM_B.id())));
+                .contestants(List.of(new GameContestantChoice().teamId(TEAM_A.id()),
+                        new GameContestantChoice().teamId(TEAM_B.id())));
         var command = new GameService.Command(PHASE_A.id(), null, "Terrain 1", List.of(
                 new GameService.ContestantChoice(TEAM_A.id(), null),
                 new GameService.ContestantChoice(TEAM_B.id(), null)), null);

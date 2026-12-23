@@ -1,3 +1,4 @@
+import { getGameTeams } from '../services/courtSchedule'
 import { useMemo } from 'react'
 import type {
   GridColumnVisibilityModel, GridInitialState, GridPaginationModel, GridSortModel,
@@ -25,7 +26,7 @@ export function filterGames(games: Game[], filters: GameFilters) {
     if (phaseId && game.phase.id !== phaseId && !game.phasePath?.some(({ id }) => id === phaseId)) return false
     if (courts.length && !courts.includes(game.court)) return false
     if (statuses.length && !statuses.includes(game.status)) return false
-    return !teamId || Array.from(game.contestants).some(({ id }) => id === teamId)
+    return !teamId || getGameTeams(game).some(({ id }) => id === teamId)
   })
 }
 

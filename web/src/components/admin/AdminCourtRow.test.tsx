@@ -9,7 +9,7 @@ it('keeps a finished court visible with full progress and no expansion control',
     court: 'Central',
     status: 'completed',
     phase: { id: 'phase-1', type: 'POOL', name: 'Poule A', order: 1 },
-    contestants: new Set(),
+    contestants: [],
     score: { pointsByTeam: {} },
   }
   render(<AdminCourtRow schedule={{ court: game.court, currentGame: null, upcomingGames: [], completedGames: [game] }} />)

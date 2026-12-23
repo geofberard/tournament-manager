@@ -234,7 +234,7 @@ describe('Router', () => {
           court: 'Court 1',
           time: new Date('2099-01-01T10:00:00Z'),
           status: GameStatus.Scheduled,
-          contestants: new Set([{ id: 'team-2', name: 'Tigres' }]),
+          contestants: [{ team: { id: 'team-2', name: 'Tigres' } }],
         },
         {
           id: 'game-2',
@@ -242,7 +242,7 @@ describe('Router', () => {
           phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
           court: 'Court 1',
           status: GameStatus.Completed,
-          contestants: new Set([{ id: 'team-2', name: 'Tigres' }]),
+          contestants: [{ team: { id: 'team-2', name: 'Tigres' } }],
         },
       ] as Game[],
       isLoading: false,
@@ -404,10 +404,10 @@ describe('Router', () => {
       errorMessage: null,
       games: [
         {
-          contestants: new Set([
-            { id: 'team-1', name: 'Tigres' },
-            { id: 'team-2', name: 'Lynx' },
-          ]),
+          contestants: [
+            { team: { id: 'team-1', name: 'Tigres' } },
+            { team: { id: 'team-2', name: 'Lynx' } },
+          ],
           court: 'Terrain 1',
           id: 'game-1',
           phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },
@@ -564,10 +564,10 @@ describe('Router', () => {
       time: new Date(),
       court: 'Terrain 1',
       status: 'scheduled',
-      contestants: new Set([
-        { id: 'team-2', name: 'Tigres' },
-        { id: 'team-3', name: 'Lions' },
-      ]),
+      contestants: [
+        { team: { id: 'team-2', name: 'Tigres' } },
+        { team: { id: 'team-3', name: 'Lions' } },
+      ],
       score: { pointsByTeam: { 'team-2': 0, 'team-3': 0 } },
     }
 
@@ -607,10 +607,7 @@ describe('Router', () => {
       phase: { id: 'phase-final', name: 'Finale', order: 1, type: 'BRACKET' },
       court: 'Central',
       status: GameStatus.Completed,
-      contestants: new Set([
-        { id: 'a', name: 'Tigres' },
-        { id: 'b', name: 'Lions' },
-      ]),
+      contestants: [{ team: { id: 'a', name: 'Tigres' } }, { team: { id: 'b', name: 'Lions' } }],
       referee: { id: 'c', name: 'Aigles' },
       score: { pointsByTeam: { a: 20, b: 19 } },
     }

@@ -35,10 +35,10 @@ const baseGame: Game = {
   time: new Date('2026-05-01T18:30:00Z'),
   court: 'Central',
   status: GameStatus.Completed,
-  contestants: new Set([
-    { id: 'team-1', name: 'Aigles' },
-    { id: 'team-2', name: 'Tigres' },
-  ]),
+  contestants: [
+    { team: { id: 'team-1', name: 'Aigles' } },
+    { team: { id: 'team-2', name: 'Tigres' } },
+  ],
   referee: { id: 'team-3', name: 'Pantheres' },
   score: {
     pointsByTeam: {
@@ -183,10 +183,10 @@ describe('GameCard', () => {
       ...baseGame,
       status: GameStatus.Scheduled,
       time: new Date('2020-05-01T18:30:00Z'),
-      contestants: new Set([
-        { id: 'team-2', name: 'Tigres' },
-        { id: 'team-4', name: 'Lynx' },
-      ]),
+      contestants: [
+        { team: { id: 'team-2', name: 'Tigres' } },
+        { team: { id: 'team-4', name: 'Lynx' } },
+      ],
     }, 'in_progress')
 
     expect(screen.getByText('Arb. Pantheres')).toBeInTheDocument()
@@ -231,10 +231,10 @@ describe('GameCard', () => {
       referee: undefined,
       status: GameStatus.Scheduled,
       time: new Date('2020-05-01T18:30:00Z'),
-      contestants: new Set([
-        { id: 'team-2', name: 'Tigres' },
-        { id: 'team-4', name: 'Lynx' },
-      ]),
+      contestants: [
+        { team: { id: 'team-2', name: 'Tigres' } },
+        { team: { id: 'team-4', name: 'Lynx' } },
+      ],
     }, 'in_progress')
 
     expect(screen.queryByRole('button', { name: 'Saisir le score' })).not.toBeInTheDocument()

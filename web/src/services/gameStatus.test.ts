@@ -10,7 +10,7 @@ const game = (overrides: Partial<Game>): Game => ({
   court: 'Court 1',
   position: 1,
   status: GameStatus.Scheduled,
-  contestants: new Set(),
+  contestants: [],
   score: { pointsByTeam: {} },
   ...overrides,
 })
@@ -67,4 +67,6 @@ describe('game status display', () => {
     expect(statusLabelByValue).toEqual({ completed: 'Terminé', in_progress: 'En cours', scheduled: 'Planifié' })
     expect(statusColorByValue).toEqual({ completed: 'default', in_progress: 'success', scheduled: 'info' })
   })
+
+
 })

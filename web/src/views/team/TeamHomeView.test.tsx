@@ -25,7 +25,7 @@ const game: Game = {
   position: 1,
   court: 'Terrain 2',
   time: new Date(2099, 0, 1, 14, 20),
-  contestants: new Set([aigles, lynx]),
+  contestants: [{ team: aigles }, { team: lynx }],
   referee: currentTeam,
   score: { pointsByTeam: {} },
 }
@@ -72,7 +72,7 @@ describe('TeamHomeView', () => {
   it('should present the next match the team plays and ignore unrelated games', () => {
     renderView({ games: [
       { ...game, id: 'unrelated', time: undefined, court: 'Terrain 1', referee: aigles },
-      { ...game, id: 'playing', court: 'Terrain 3', referee: aigles, contestants: new Set([currentTeam, lynx]) },
+      { ...game, id: 'playing', court: 'Terrain 3', referee: aigles, contestants: [{ team: currentTeam }, { team: lynx }] },
     ] })
 
     const appointment = within(screen.getByRole('region', { name: 'Vous jouez' }))
@@ -84,7 +84,7 @@ describe('TeamHomeView', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2099, 0, 1, 14, 19, 55))
     renderView({ games: [
-      { ...game, id: 'playing', court: 'Terrain 1', time: undefined, referee: aigles, contestants: new Set([currentTeam, lynx]) },
+      { ...game, id: 'playing', court: 'Terrain 1', time: undefined, referee: aigles, contestants: [{ team: currentTeam }, { team: lynx }] },
       game,
     ] })
 

@@ -1,3 +1,4 @@
+import { getGameTeams } from '../../services/courtSchedule'
 import { Box, ButtonBase, Stack, TextField, Tooltip, Typography } from '@mui/material'
 import type { FormEvent, KeyboardEvent, MouseEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
@@ -17,7 +18,7 @@ const toInputValue = (score?: number) => (score === undefined ? '' : String(scor
 const isValidScore = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value))
 
 export const EditableGameScore = ({ game, onSave }: EditableGameScoreProps) => {
-  const contestants = Array.from(game.contestants)
+  const contestants = getGameTeams(game)
   const team1 = contestants[0]
   const team2 = contestants[1]
   const team1ScoreValue = team1 ? getScoreValue(game, team1.id) : undefined

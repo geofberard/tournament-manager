@@ -20,7 +20,7 @@ const teams = [
   { id: 'team-3', name: 'Aigles' },
 ]
 const initialValue: GamePayload = {
-  contestantIds: new Set(['team-1', 'team-2']),
+  contestants: [{ teamId: 'team-1' }, { teamId: 'team-2' }],
   court: 'Terrain 1',
   phaseId: 'phase-1',
   pointsByTeam: {
@@ -105,17 +105,17 @@ describe('ManageGameForm', () => {
 
   it('should require exactly two contestants', async () => {
     // GIVEN
-    const { onSubmit } = renderForm({ contestantIds: new Set(['team-1']) })
+    const { onSubmit } = renderForm({ contestants: [{ teamId: 'team-1' }] })
 
     // WHEN
     fireEvent.submit(screen.getByRole('button', { name: 'Sauvegarder' }).closest('form')!)
 
     // THEN
-    expect(await screen.findByText('Selectionnez exactement deux equipes.')).toBeInTheDocument()
+    expect(await screen.findByText('Sélectionnez deux participants.')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('should disable the other selected team in each team selector', () => {
+  it('should allow the same team in both selectors', () => {
     // GIVEN
     renderForm()
 
@@ -124,7 +124,7 @@ describe('ManageGameForm', () => {
 
     // THEN
     expect(screen.getByRole('option', { name: 'Tigres' })).toBeEnabled()
-    expect(screen.getByRole('option', { name: 'Lynx' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('option', { name: 'Lynx' })).toBeEnabled()
     expect(screen.getByRole('option', { name: 'Aigles' })).toBeEnabled()
   })
 

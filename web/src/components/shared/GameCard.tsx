@@ -1,3 +1,4 @@
+import { getGameContestants } from '../../services/gameContestants'
 import { useId } from 'react'
 import { alpha, Box, ButtonBase, Card, Stack, Typography } from '@mui/material'
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined'
@@ -6,7 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { GameStatus, type Team } from '../../generated/api-client'
 import { TEAM_REFEREE_GAME_PATH } from '../../app/routes'
 import type { Game } from '../../services/gamesService'
-import { formatGameTime, getGameTeams, getTeamPoints, getWinnerId, hasScore } from '../../services/courtSchedule'
+import { formatGameTime, getTeamPoints, getWinnerId, hasScore } from '../../services/courtSchedule'
 import { statusLabelByValue, type DisplayedGameStatus } from '../../services/gameStatus'
 
 type GameCardProps = {
@@ -20,7 +21,7 @@ type GameCardProps = {
 export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount, compact = false }: GameCardProps) => {
   const navigate = useNavigate()
   const refereeLabelId = useId()
-  const teams = getGameTeams(game)
+  const teams = getGameContestants(game)
   const isReferee = currentTeam != null && game.referee?.id === currentTeam.id
   const isContestant = teams.some((team) => team.id === currentTeam?.id)
   const isCompleted = game.status === GameStatus.Completed

@@ -27,6 +27,8 @@ import { ManageGameForm } from '../../components/admin/ManageGameForm'
 import { useGames } from '../../hooks/useGames'
 import { usePhaseTree } from '../../hooks/usePhaseTree'
 import { useTeams } from '../../hooks/useTeams'
+import { getGameContestantChoices } from '../../services/gameContestants'
+import { UserFacingError } from '../../services/apiError'
 import { sortGamesByPosition } from '../../services/gameOrdering'
 import {
   bulkUpdateGames,
@@ -48,7 +50,7 @@ type CreateDrawerMode = 'create' | 'generate-pool-games' | 'generate-multi-pool-
 type GameDrawerMode = 'idle' | CreateDrawerMode | 'bulk-update' | 'update'
 
 const emptyGameForm = (): GamePayload => ({
-  contestantIds: new Set(),
+  contestants: [],
   court: '',
   phaseId: '',
   pointsByTeam: null,
@@ -68,7 +70,7 @@ const emptyPoolGamesForm = (): PoolGamesPayload => ({
 })
 
 const toGamePayload = (game: Game): GamePayload => ({
-  contestantIds: new Set(Array.from(game.contestants, (team) => team.id)),
+  contestants: getGameContestantChoices(game),
   court: game.court,
   phaseId: game.phase.id,
   pointsByTeam:
@@ -242,7 +244,9 @@ export const AdminGamesView = () => {
     }
 
     if (failedGameIds.size > 0) {
-      throw new Error('Some games could not be deleted')
+      const blocked = deletionResults.find((result) =>
+        result.status === 'rejected' && result.reason instanceof UserFacingError)
+      throw blocked?.status === 'rejected' ? blocked.reason : new Error('La suppression de certains matchs a échoué.')
     }
   }
 

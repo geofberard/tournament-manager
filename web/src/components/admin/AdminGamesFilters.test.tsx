@@ -8,12 +8,12 @@ const teams = [{ id: '1', name: 'Lynx' }, { id: '2', name: 'Tigres' }, { id: '3'
 const phase = { id: 'p', order: 1, name: 'Brassage' }
 const game: Game = {
   id: 'a', court: 'Central', phase, status: 'scheduled', score: { pointsByTeam: {} },
-  contestants: new Set(teams.slice(0, 2)), referee: teams[2],
+  contestants: teams.slice(0, 2).map((team) => ({ team })), referee: teams[2],
 }
 const games: Game[] = [
   game,
   { ...game, id: 'b', court: 'Annexe', status: 'completed', referee: undefined },
-  { ...game, id: 'c', contestants: new Set([teams[0], teams[2]]), referee: teams[1] },
+  { ...game, id: 'c', contestants: [{ team: teams[0] }, { team: teams[2] }], referee: teams[1] },
 ]
 
 function Filters({ mobile = false }: { mobile?: boolean }) {

@@ -138,7 +138,7 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
     @Override
     public ResponseEntity<Game> createGame(CreateGameRequest request) {
         var command = GameMapper.toCommand(request.getPhaseId(), request.getTime(), request.getCourt(),
-                request.getContestantIds(), request.getRefereeId());
+                request.getContestants(), request.getRefereeId());
         return ResponseEntity.status(CREATED).body(GameMapper.toApi(gameService.create(command)));
     }
 
@@ -162,7 +162,7 @@ public class GamesApiDelegateImpl implements GamesApiDelegate {
     @Override
     public ResponseEntity<Game> updateGame(String gameId, UpdateGameRequest request) {
         var command = GameMapper.toCommand(request.getPhaseId(), request.getTime(), request.getCourt(),
-                request.getContestantIds(), request.getRefereeId());
+                request.getContestants(), request.getRefereeId());
         return ResponseEntity.ok(GameMapper.toApi(gameService.update(gameId, command)));
     }
 

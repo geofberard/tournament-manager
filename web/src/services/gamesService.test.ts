@@ -34,7 +34,7 @@ describe('gamesService', () => {
         time: new Date('2026-05-01T18:30:00Z'),
         court: 'Central',
         status: 'scheduled',
-        contestants: new Set([{ id: 'team-1', name: 'Aigles' }]),
+        contestants: [{ team: { id: 'team-1', name: 'Aigles' } }],
         referee: undefined,
         score: { pointsByTeam: { 'team-1': 0 } },
       },
@@ -56,7 +56,7 @@ describe('gamesService', () => {
       time: new Date('2026-05-01T18:30:00Z'),
       court: 'Central',
       status: 'scheduled',
-      contestants: new Set([{ id: 'team-1', name: 'Aigles' }]),
+      contestants: [{ team: { id: 'team-1', name: 'Aigles' } }],
       referee: undefined,
       score: { pointsByTeam: { 'team-1': 0 } },
     } as Game

@@ -1,3 +1,4 @@
+import { getGameTeams } from '../../services/courtSchedule'
 import { Alert, Box, CircularProgress, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import { blue } from '@mui/material/colors'
 import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball'
@@ -34,7 +35,7 @@ export const TeamGamesView = ({ currentTeam }: TeamGamesViewProps) => {
   )
 
   const teamGames = games.filter((game) =>
-    Array.from(game.contestants).some((team) => team.id === currentTeam.id),
+    getGameTeams(game).some((team) => team.id === currentTeam.id),
   )
   const teamPhaseIds = new Set(teamGames.map((game) => game.phase.id))
   const displayedGames = games.filter((game) =>

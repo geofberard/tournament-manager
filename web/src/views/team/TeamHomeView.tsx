@@ -18,6 +18,7 @@ import {
 } from '../../app/routes'
 import christmasTree from '../../assets/team-christmas-tree.png'
 import { useGames } from '../../hooks/useGames'
+import { getGameContestants } from '../../services/gameContestants'
 import { formatGameTime, getGameTeams } from '../../services/courtSchedule'
 import { getDisplayedGameStatus } from '../../services/gameStatus'
 import type { Game } from '../../services/gamesService'
@@ -35,7 +36,7 @@ const getTeamAppointment = (games: Game[], teamId: string, now: Date) => {
     const teams = getGameTeams(game)
     if (!isReferee && !teams.some((team) => team.id === teamId)) return []
 
-    return [{ game, isReferee, teams, status: getDisplayedGameStatus(game, games, now) }]
+    return [{ game, isReferee, teams: getGameContestants(game), status: getDisplayedGameStatus(game, games, now) }]
   })
 
   return relevantGames.find(({ isReferee, status }) => isReferee && status === 'in_progress')

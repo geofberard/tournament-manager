@@ -5,10 +5,10 @@ import type { Game } from '../../services/gamesService'
 import { EditableGameScore } from './EditableGameScore'
 
 const game: Game = {
-  contestants: new Set([
-    { id: 'team-1', name: 'Tigres' },
-    { id: 'team-2', name: 'Lynx' },
-  ]),
+  contestants: [
+    { team: { id: 'team-1', name: 'Tigres' } },
+    { team: { id: 'team-2', name: 'Lynx' } },
+  ],
   court: 'Terrain 1',
   id: 'game-1',
   phase: { id: 'phase-1', name: 'Brassage', order: 1, type: 'POOL' },

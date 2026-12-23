@@ -29,10 +29,10 @@ const games: Game[] = [
     time: new Date('2026-05-01T18:30:00Z'),
     court: 'Central',
     status: GameStatus.Completed,
-    contestants: new Set([
-      { id: 'team-1', name: 'Aigles' },
-      { id: 'team-2', name: 'Tigres' },
-    ]),
+    contestants: [
+      { team: { id: 'team-1', name: 'Aigles' } },
+      { team: { id: 'team-2', name: 'Tigres' } },
+    ],
     referee: { id: 'team-3', name: 'Pantheres' },
     score: {
       pointsByTeam: {
@@ -47,10 +47,10 @@ const games: Game[] = [
     time: new Date('2026-05-02T10:00:00Z'),
     court: 'Annexe',
     status: GameStatus.Scheduled,
-    contestants: new Set([
-      { id: 'team-2', name: 'Tigres' },
-      { id: 'team-4', name: 'Lynx' },
-    ]),
+    contestants: [
+      { team: { id: 'team-2', name: 'Tigres' } },
+      { team: { id: 'team-4', name: 'Lynx' } },
+    ],
     referee: undefined,
     score: {
       pointsByTeam: {},

@@ -1,8 +1,9 @@
+import { getGameContestants } from '../../services/gameContestants'
 import { Fragment } from 'react'
 import { Box, Chip, Stack, Typography } from '@mui/material'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import type { Game } from '../../services/gamesService'
-import { formatGameTime, getGameTeams, getTeamPoints, getWinnerId, hasScore } from '../../services/courtSchedule'
+import { formatGameTime, getTeamPoints, getWinnerId, hasScore } from '../../services/courtSchedule'
 import { statusColorByValue, statusLabelByValue, type DisplayedGameStatus } from '../../services/gameStatus'
 
 type GameRowProps = {
@@ -14,7 +15,7 @@ type GameRowProps = {
 }
 
 export const GameRow = ({ game, status, showCourt = false, showTime = true, showStatusLabel = true }: GameRowProps) => {
-  const teams = getGameTeams(game)
+  const teams = getGameContestants(game)
   const time = formatGameTime(game)
   const isCompleted = status === 'completed'
   const winnerId = isCompleted ? getWinnerId(game) : null

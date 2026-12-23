@@ -1,3 +1,4 @@
+import { getGameTeams } from '../../services/courtSchedule'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Stack, Button, Paper } from '@mui/material'
 import SaveIcon from '@mui/icons-material/Save'
@@ -68,7 +69,7 @@ export const GameCounter = ({ game, matchDetails, renderHeader, returnPath }: Ga
   }
 
   const { showAlert } = useAlert();
-  const contestants = Array.from(game?.contestants ?? [])
+  const contestants = getGameTeams(game)
 
   const setTeamScore = (teamId: string, score: number) => {
     setScores((current) => ({ ...current, [teamId]: Math.min(score, MAX_SCORE) }))
