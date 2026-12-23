@@ -12,7 +12,7 @@ public class GameBuilder {
     private LocalDateTime time;
     private String court;
     private Long position;
-    private List<Team> contestants;
+    private List<ContestantSlot> contestants;
     private Optional<Team> refereeId = Optional.empty();
     private GameStatus status = GameStatus.SCHEDULED;
     private Optional<SimpleScore> score = Optional.empty();
@@ -69,7 +69,7 @@ public class GameBuilder {
         return this;
     }
 
-    public GameBuilder contestants(List<Team> contestants) {
+    public GameBuilder contestants(List<ContestantSlot> contestants) {
         this.contestants = contestants;
         return this;
     }

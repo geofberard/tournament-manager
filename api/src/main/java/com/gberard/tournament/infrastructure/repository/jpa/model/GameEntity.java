@@ -68,7 +68,7 @@ public class GameEntity {
                 entity.time,
                 entity.court,
                 entity.position,
-                teams,
+                teams.stream().map(team -> new com.gberard.tournament.domain.model.ContestantSlot(team, null)).toList(),
                 Optional.ofNullable(entity.referee).map(TeamEntity::toDomain),
                 entity.status,
                 Optional.ofNullable(entity.scoreData).map(scoreData -> DepthOneScoreRaw.deserialize(scoreData, teams)));
@@ -82,10 +82,10 @@ public class GameEntity {
         playerEntity.time = game.time();
         playerEntity.court = game.court();
         playerEntity.position = game.position();
-        playerEntity.teams = game.contestants().stream().map(TeamEntity::toEntity).toList();
+        playerEntity.teams = game.teams().stream().map(TeamEntity::toEntity).toList();
         playerEntity.referee = game.refereeId().map(TeamEntity::toEntity).orElse(null);
         playerEntity.status = game.status();
-        game.score().ifPresent(score -> playerEntity.scoreData = DepthOneScoreRaw.serialize(score, game.contestants()));
+        game.score().ifPresent(score -> playerEntity.scoreData = DepthOneScoreRaw.serialize(score, game.teams()));
         return playerEntity;
     }
 

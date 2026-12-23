@@ -1,5 +1,6 @@
 package com.gberard.tournament.domain.service;
 
+import com.gberard.tournament.domain.model.ContestantSlot;
 import com.gberard.tournament.domain.model.Game;
 import com.gberard.tournament.domain.model.GameBuilder;
 import com.gberard.tournament.domain.model.Phase;
@@ -33,11 +34,11 @@ class TeamStatsServiceTest {
     List<Team> teams = List.of(TEAM_A, TEAM_B, TEAM_C, TEAM_D);
 
     List<Game> games = List.of(
-            gameBuilder().contestants(List.of(TEAM_A, TEAM_B)).score(buildSimpleScore(TEAM_A, 25, TEAM_B, 15)).build(),
-            gameBuilder().contestants(List.of(TEAM_A, TEAM_C)).score(buildSimpleScore(TEAM_A, 18, TEAM_C, 14)).build(),
-            gameBuilder().contestants(List.of(TEAM_B, TEAM_C)).score(buildSimpleScore(TEAM_B, 22, TEAM_C, 19)).build(),
-            gameBuilder().contestants(List.of(TEAM_D, TEAM_C)).score(buildSimpleScore(TEAM_D, 10, TEAM_C, 20)).build(),
-            gameBuilder().contestants(List.of(TEAM_D, TEAM_B)).score(buildSimpleScore(TEAM_D, 10, TEAM_B, 10)).build()
+            gameBuilder().contestants(List.of(new ContestantSlot(TEAM_A, null), new ContestantSlot(TEAM_B, null))).score(buildSimpleScore(TEAM_A, 25, TEAM_B, 15)).build(),
+            gameBuilder().contestants(List.of(new ContestantSlot(TEAM_A, null), new ContestantSlot(TEAM_C, null))).score(buildSimpleScore(TEAM_A, 18, TEAM_C, 14)).build(),
+            gameBuilder().contestants(List.of(new ContestantSlot(TEAM_B, null), new ContestantSlot(TEAM_C, null))).score(buildSimpleScore(TEAM_B, 22, TEAM_C, 19)).build(),
+            gameBuilder().contestants(List.of(new ContestantSlot(TEAM_D, null), new ContestantSlot(TEAM_C, null))).score(buildSimpleScore(TEAM_D, 10, TEAM_C, 20)).build(),
+            gameBuilder().contestants(List.of(new ContestantSlot(TEAM_D, null), new ContestantSlot(TEAM_B, null))).score(buildSimpleScore(TEAM_D, 10, TEAM_B, 10)).build()
     );
 
     @InjectMocks
@@ -68,7 +69,7 @@ class TeamStatsServiceTest {
         void should_return_team_stats(TeamStats expected) {
             when(gameRepository.findByTeamId(expected.team().id())).thenReturn(
                     games.stream()
-                            .filter(game -> game.contestants().stream().anyMatch(team -> team.id().equals(expected.team().id())))
+                            .filter(game -> game.teams().stream().anyMatch(team -> team.id().equals(expected.team().id())))
                             .toList()
             );
 
@@ -89,7 +90,7 @@ class TeamStatsServiceTest {
                     .toList());
             teams.forEach(team -> when(gameRepository.findByTeamId(team.id())).thenReturn(
                     games.stream()
-                            .filter(game -> game.contestants().stream().anyMatch(contestant -> contestant.id().equals(team.id())))
+                            .filter(game -> game.teams().stream().anyMatch(contestant -> contestant.id().equals(team.id())))
                             .toList()
             ));
 

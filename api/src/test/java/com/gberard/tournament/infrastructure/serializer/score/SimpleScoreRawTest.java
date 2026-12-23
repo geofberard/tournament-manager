@@ -17,7 +17,7 @@ class SimpleScoreRawTest {
         Game game = gameBuilder().build();
 
         // When
-        String serialized = DepthOneScoreRaw.serialize(GAME_SCORE, game.contestants());
+        String serialized = DepthOneScoreRaw.serialize(GAME_SCORE, game.teams());
 
         // Then
         assertThat(serialized).isEqualTo("10-9");

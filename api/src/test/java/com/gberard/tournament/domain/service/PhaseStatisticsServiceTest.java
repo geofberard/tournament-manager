@@ -1,5 +1,6 @@
 package com.gberard.tournament.domain.service;
 
+import com.gberard.tournament.domain.model.ContestantSlot;
 import com.gberard.tournament.domain.model.GameStatus;
 import com.gberard.tournament.domain.model.Phase;
 import com.gberard.tournament.domain.model.PhaseType;
@@ -37,24 +38,24 @@ class PhaseStatisticsServiceTest {
         when(gameRepository.findAll()).thenReturn(List.of(
                 gameBuilder()
                         .id("game-1")
-                        .contestants(List.of(TEAM_A, TEAM_B))
+                        .contestants(List.of(new ContestantSlot(TEAM_A, null), new ContestantSlot(TEAM_B, null)))
                         .status(GameStatus.COMPLETED)
                         .score(buildSimpleScore(TEAM_A, 25, TEAM_B, 15))
                         .build(),
                 gameBuilder()
                         .id("game-2")
-                        .contestants(List.of(TEAM_B, TEAM_C))
+                        .contestants(List.of(new ContestantSlot(TEAM_B, null), new ContestantSlot(TEAM_C, null)))
                         .status(GameStatus.SCHEDULED)
                         .build(),
                 gameBuilder()
                         .id("game-3")
-                        .contestants(List.of(TEAM_A, TEAM_C))
+                        .contestants(List.of(new ContestantSlot(TEAM_A, null), new ContestantSlot(TEAM_C, null)))
                         .status(GameStatus.COMPLETED)
                         .score(buildSimpleScore(TEAM_A, 18, TEAM_C, 14))
                         .build(),
                 gameBuilder()
                         .id("game-4")
-                        .contestants(List.of(TEAM_A, TEAM_B))
+                        .contestants(List.of(new ContestantSlot(TEAM_A, null), new ContestantSlot(TEAM_B, null)))
                         .status(GameStatus.SCHEDULED)
                         .build()
         ));

@@ -50,7 +50,7 @@ class PoolGamePlanningServiceTest {
             assertThat(game.id()).isNull();
             assertThat(game.phase()).isEqualTo(PHASE_A);
             assertThat(game.court()).isEqualTo("Terrain 1");
-            assertThat(game.contestants()).hasSize(2);
+            assertThat(game.teams()).hasSize(2);
             assertThat(game.refereeId()).isEmpty();
             assertThat(game.status()).isEqualTo(com.gberard.tournament.domain.model.GameStatus.SCHEDULED);
             assertThat(game.score()).isEmpty();
@@ -76,7 +76,7 @@ class PoolGamePlanningServiceTest {
         // THEN
         assertThat(games).allSatisfy(game -> {
             assertThat(game.refereeId()).isPresent();
-            assertThat(game.contestants()).doesNotContain(game.refereeId().orElseThrow());
+            assertThat(game.teams()).doesNotContain(game.refereeId().orElseThrow());
         });
     }
 
@@ -114,7 +114,7 @@ class PoolGamePlanningServiceTest {
         assertThat(games).hasSize(3).allSatisfy(game -> {
             assertThat(game.time()).isNull();
             assertThat(game.refereeId()).isPresent();
-            assertThat(game.contestants()).doesNotContain(game.refereeId().orElseThrow());
+            assertThat(game.teams()).doesNotContain(game.refereeId().orElseThrow());
         });
     }
 
@@ -152,7 +152,7 @@ class PoolGamePlanningServiceTest {
         );
 
         // THEN
-        assertThat(games.getFirst().contestants()).containsExactly(TEAM_D, TEAM_C);
+        assertThat(games.getFirst().teams()).containsExactly(TEAM_D, TEAM_C);
         assertThat(teams).containsExactly(TEAM_A, TEAM_B, TEAM_C, TEAM_D);
     }
 }

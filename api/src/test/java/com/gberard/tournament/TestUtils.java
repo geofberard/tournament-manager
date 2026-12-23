@@ -1,5 +1,6 @@
 package com.gberard.tournament;
 
+import com.gberard.tournament.domain.model.ContestantSlot;
 import com.gberard.tournament.domain.model.Game;
 import com.gberard.tournament.domain.model.GameBuilder;
 import com.gberard.tournament.domain.model.Phase;
@@ -28,7 +29,7 @@ public class TestUtils {
                 .id("gameId")
                 .phase(PHASE_A)
                 .time(LocalDateTime.of(2022, AUGUST, 29, 10, 30))
-                .contestants(List.of(TEAM_A, TEAM_B))
+                .contestants(List.of(new ContestantSlot(TEAM_A, null), new ContestantSlot(TEAM_B, null)))
                 .court("court")
                 .position(1000L)
                 .status(com.gberard.tournament.domain.model.GameStatus.COMPLETED)
@@ -37,7 +38,7 @@ public class TestUtils {
 
     public static Game buildGame(Team teamA, Integer scoreA, Team teamB, Integer scoreB) {
         return gameBuilder()
-                .contestants(List.of(teamA, teamB))
+                .contestants(List.of(new ContestantSlot(teamA, null), new ContestantSlot(teamB, null)))
                 .score(buildSimpleScore(teamA, scoreA, teamB, scoreB))
                 .build();
     }

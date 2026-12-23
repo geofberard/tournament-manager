@@ -1,5 +1,6 @@
 package com.gberard.tournament.domain.service;
 
+import com.gberard.tournament.domain.model.ContestantSlot;
 import com.gberard.tournament.domain.model.Game;
 import com.gberard.tournament.domain.model.GameBuilder;
 import com.gberard.tournament.domain.model.Phase;
@@ -90,7 +91,7 @@ class GeneratePoolGamesServiceTest {
         var existing = poolPhase("existing", "Poule B", 5);
         var savedPool = poolPhase("new-pool", "Poule A", 6);
         var plannedGame = GameBuilder.newBuilder().phase(savedPool).court("Terrain 1")
-                .contestants(teams.subList(0, 2)).build();
+                .contestants(teams.subList(0, 2).stream().map(team -> new ContestantSlot(team, null)).toList()).build();
         var savedGame = GameBuilder.from(plannedGame).id("game-1").build();
         when(phaseRepository.findByIdForUpdate(parent.id())).thenReturn(Optional.of(parent));
         when(phaseRepository.findByParentId(parent.id())).thenReturn(List.of(existing));
@@ -234,7 +235,7 @@ class GeneratePoolGamesServiceTest {
         Command command = command(List.of(TEAM_A.id(), TEAM_B.id()), false, 2, false, List.of(POOL_A));
         stubParentAndTeams(teams);
         Phase phase = stubPhaseCreation(POOL_A, 1, "pool-a");
-        Game plannedGame = GameBuilder.newBuilder().phase(phase).court(POOL_A.court()).contestants(teams).build();
+        Game plannedGame = GameBuilder.newBuilder().phase(phase).court(POOL_A.court()).contestants(teams.stream().map(team -> new ContestantSlot(team, null)).toList()).build();
         Game savedGame = GameBuilder.from(plannedGame).id("game-a").build();
         when(poolGamePlanningService.plan(phase, teams, null, null, null, POOL_A.court(), false))
                 .thenReturn(List.of(plannedGame));
