@@ -1,5 +1,6 @@
 package com.gberard.tournament.domain.service;
 
+import java.util.List;
 import java.util.Optional;
 
 import static com.gberard.tournament.TestUtils.*;
@@ -9,7 +10,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import com.gberard.tournament.domain.model.Game;
+import com.gberard.tournament.domain.model.GameOutcomeRule;
+import com.gberard.tournament.domain.port.input.GameService.Command;
+import com.gberard.tournament.domain.port.input.GameService.ContestantChoice;
 import com.gberard.tournament.domain.port.output.GameRepository;
+import com.gberard.tournament.domain.port.output.PhaseRepository;
+import com.gberard.tournament.domain.port.output.TeamRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -26,21 +32,51 @@ class GameServiceImplTest {
     @Mock
     private GameRepository gameRepository;
 
+    @Mock
+    private PhaseRepository phaseRepository;
+
+    @Mock
+    private TeamRepository teamRepository;
+
     @Test
     void shouldDelegatePositionGenerationToRepositoryWhenCreatingGame() {
         // GIVEN
-        Game game = gameBuilder().position(null).build();
+        var command = new Command(PHASE_A.id(), null, "Central", List.of(
+                new ContestantChoice(TEAM_A.id(), null), new ContestantChoice(TEAM_A.id(), null)), null);
+        when(phaseRepository.findById(PHASE_A.id())).thenReturn(Optional.of(PHASE_A));
+        when(teamRepository.findById(TEAM_A.id())).thenReturn(Optional.of(TEAM_A));
         Game savedGame = gameBuilder().position(1L).build();
         when(gameRepository.save(any(Game.class))).thenReturn(savedGame);
 
         // WHEN
-        Game createdGame = gameService.create(game);
+        Game createdGame = gameService.create(command);
 
         // THEN
         ArgumentCaptor<Game> gameCaptor = ArgumentCaptor.forClass(Game.class);
         verify(gameRepository).save(gameCaptor.capture());
         assertThat(gameCaptor.getValue().position()).isNull();
         assertThat(createdGame.position()).isEqualTo(1L);
+    }
+
+    @Test
+    void shouldClearTheScoreWhenAContestantBecomesPending() {
+        // GIVEN
+        Game game = buildGame(TEAM_A, 21, TEAM_B, 18);
+        var rule = new GameOutcomeRule("semi", GameOutcomeRule.Outcome.WINNER);
+        var command = new Command(PHASE_A.id(), null, "Central", List.of(
+                new ContestantChoice(null, rule), new ContestantChoice(TEAM_B.id(), null)), null);
+        when(gameRepository.findById(game.id())).thenReturn(Optional.of(game));
+        when(gameRepository.findById("semi")).thenReturn(Optional.of(gameBuilder().id("semi").build()));
+        when(phaseRepository.findById(PHASE_A.id())).thenReturn(Optional.of(PHASE_A));
+        when(teamRepository.findById(TEAM_B.id())).thenReturn(Optional.of(TEAM_B));
+        when(gameRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // WHEN
+        Game updated = gameService.update(game.id(), command);
+
+        // THEN
+        assertThat(updated.score()).isEmpty();
+        assertThat(updated.contestants().getFirst().rule()).isEqualTo(rule);
     }
 
     @Test

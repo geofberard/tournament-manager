@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public final class Game implements Identified {
@@ -66,8 +67,7 @@ public final class Game implements Identified {
 
     private void validateScore(SimpleScore score) {
         var points = score.result();
-        var teamIds = teams().stream().map(Team::id).collect(Collectors.toSet());
-        if (points == null || !points.keySet().equals(teamIds)
+        if (points == null || !points.keySet().equals(teamIds(contestants))
                 || points.values().stream().anyMatch(value -> value == null || value < 0)) {
             throw new GameWriteException(GameWriteException.Reason.INVALID_GAME_SCORE,
                     "Provide one non-negative score per team");
@@ -105,6 +105,14 @@ public final class Game implements Identified {
 
     public List<Team> teams() {
         return contestants.stream().map(Contestant::team).filter(Objects::nonNull).toList();
+    }
+
+    public boolean hasSameTeams(List<Contestant> other) {
+        return teamIds(contestants).equals(teamIds(other));
+    }
+
+    private static Set<String> teamIds(List<Contestant> contestants) {
+        return contestants.stream().map(Contestant::team).filter(Objects::nonNull).map(Team::id).collect(Collectors.toSet());
     }
 
     public boolean hasPendingContestants() {

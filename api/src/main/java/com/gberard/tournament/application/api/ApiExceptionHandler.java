@@ -18,7 +18,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(GameWriteException.class)
     public ResponseEntity<ErrorResponse> handleGameWrite(GameWriteException exception) {
         HttpStatus status = switch (exception.reason()) {
-            case GAME_NOT_FOUND, SOURCE_GAME_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case TEAM_NOT_FOUND, PHASE_NOT_FOUND, GAME_NOT_FOUND, SOURCE_GAME_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case GAME_IN_USE, GAME_CONTESTANTS_PENDING -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
