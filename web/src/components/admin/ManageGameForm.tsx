@@ -6,6 +6,7 @@ import {
   Button,
   Divider,
   FormControl,
+  FormHelperText,
   InputLabel,
   MenuItem,
   Select,
@@ -15,7 +16,9 @@ import {
 } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material/Select'
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '../../services/dateTimeLocal'
-import type { GamePayload } from '../../services/gamesService'
+import { GameOutcome, type GameContestantChoice } from '../../generated/api-client'
+import { formatGameOutcome, getGameContestants } from '../../services/gameContestants'
+import type { Game, GamePayload } from '../../services/gamesService'
 import type { Phase } from '../../services/phasesService'
 import type { Team } from '../../services/teamsService'
 import { PhaseSelect } from './PhaseSelect'
@@ -26,14 +29,19 @@ type ManageGameFormProps = {
   onClose: () => void
   onSubmit: (gamePayload: GamePayload) => Promise<void>
   teams: Team[]
+  sourceGames: Game[]
   titleLabel: string
 }
+
+const choiceKey = ({ teamId, rule }: GameContestantChoice) =>
+  rule ? `${rule.outcome}:${rule.sourceGameId}` : teamId ? `team:${teamId}` : ''
 
 export const ManageGameForm = ({
   initialValue,
   onClose,
   onSubmit,
   teams,
+  sourceGames,
   titleLabel,
 }: ManageGameFormProps) => {
   const [formValue, setFormValue] = useState<GamePayload>(() => ({
@@ -44,6 +52,18 @@ export const ManageGameForm = ({
   const hasPending = contestants.some((contestant) => !contestant.teamId)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const options = [
+    ...teams.map((team) => ({ choice: { teamId: team.id }, label: team.name })),
+    ...Object.values(GameOutcome).flatMap((outcome) => sourceGames.map((game) => ({
+      choice: { rule: { sourceGameId: game.id, outcome } },
+      label: [
+        formatGameOutcome(outcome, game.id),
+        game.phase.name,
+        getGameContestants(game).map((slot) => slot.name).join(' – '),
+      ].join(' · '),
+    }))),
+  ]
 
   const handleTextChange =
     (field: keyof Pick<GamePayload, 'court'>) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -60,13 +80,14 @@ export const ManageGameForm = ({
   }
 
   const handleContestantChange = (index: number) => (event: SelectChangeEvent) => {
-    const choice = { teamId: event.target.value }
+    const choice = options.find((option) => choiceKey(option.choice) === event.target.value)?.choice
+    if (!choice) return
     setFormValue((current) => {
       const updated = [...current.contestants]
       const previousTeamId = updated[index].teamId
       updated[index] = choice
       const points = { ...current.pointsByTeam }
-      if (previousTeamId) delete points[previousTeamId]
+      if (previousTeamId && previousTeamId !== updated[index].teamId) delete points[previousTeamId]
       return {
         ...current,
         contestants: updated,
@@ -182,7 +203,7 @@ export const ManageGameForm = ({
           </Stack>
 
           {contestants.map((contestant, index) => {
-            const { teamId } = contestant
+            const { teamId, rule } = contestant
             const score = teamId && !hasPending ? formValue.pointsByTeam?.[teamId] : undefined
 
             return (
@@ -196,19 +217,25 @@ export const ManageGameForm = ({
                 }}
               >
                 <FormControl fullWidth required>
-                  <InputLabel id={`game-contestant-${index}-label`}>Equipe {index + 1}</InputLabel>
+                  <InputLabel id={`game-contestant-${index}-label`}>Participant {index + 1}</InputLabel>
                   <Select
-                    label={`Equipe ${index + 1}`}
+                    label={`Participant ${index + 1}`}
                     labelId={`game-contestant-${index}-label`}
                     onChange={handleContestantChange(index)}
-                    value={teamId ?? ''}
+                    value={choiceKey(contestant)}
+                    renderValue={teamId && rule ? () => teams.find((team) => team.id === teamId)?.name : undefined}
                   >
-                    {teams.map((team) => (
-                      <MenuItem key={team.id} value={team.id}>
-                        {team.name}
+                    {options.map(({ choice, label }) => (
+                      <MenuItem key={choiceKey(choice)} value={choiceKey(choice)} sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                        {label}
                       </MenuItem>
                     ))}
                   </Select>
+                  {teamId && rule && (
+                    <FormHelperText sx={{ overflowWrap: 'anywhere' }}>
+                      {formatGameOutcome(rule.outcome, rule.sourceGameId)}
+                    </FormHelperText>
+                  )}
                 </FormControl>
                 <TextField
                   disabled={!teamId || hasPending}

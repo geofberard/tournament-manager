@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { GamePayload } from '../../services/gamesService'
+import type { Game, GamePayload } from '../../services/gamesService'
 import { ManageGameForm } from './ManageGameForm'
 import { buildPhaseTree, usePhaseTree } from '../../hooks/usePhaseTree'
 
@@ -31,6 +31,15 @@ const initialValue: GamePayload = {
   time: new Date(2026, 4, 3, 10, 30),
 }
 
+const sourceGames: Game[] = [{
+  id: 'semifinal',
+  phase: phases[1],
+  court: 'Terrain 2',
+  status: 'scheduled',
+  score: { pointsByTeam: {} },
+  contestants: teams.slice(0, 2).map((team) => ({ team })),
+}]
+
 const renderForm = (overrides: Partial<GamePayload> = {}, onSubmit = vi.fn().mockResolvedValue(undefined)) => {
   const onClose = vi.fn()
   vi.mocked(usePhaseTree).mockReturnValue({
@@ -48,6 +57,7 @@ const renderForm = (overrides: Partial<GamePayload> = {}, onSubmit = vi.fn().moc
         onClose={onClose}
         onSubmit={onSubmit}
         teams={teams}
+        sourceGames={sourceGames}
         titleLabel="Modifier le match"
       />
     </ThemeProvider>,
@@ -69,8 +79,8 @@ describe('ManageGameForm', () => {
     // THEN
     expect(screen.getByRole('heading', { name: 'Modifier le match' })).toBeInTheDocument()
     expect(screen.getByDisplayValue('Terrain 1')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Equipe 1' })).toHaveTextContent('Tigres')
-    expect(screen.getByRole('combobox', { name: 'Equipe 2' })).toHaveTextContent('Lynx')
+    expect(screen.getByRole('combobox', { name: 'Participant 1' })).toHaveTextContent('Tigres')
+    expect(screen.getByRole('combobox', { name: 'Participant 2' })).toHaveTextContent('Lynx')
     expect(screen.getByRole('spinbutton', { name: 'Score Equipe 1' })).toHaveValue(21)
     expect(screen.getByRole('spinbutton', { name: 'Score Equipe 2' })).toHaveValue(18)
   })
@@ -120,7 +130,7 @@ describe('ManageGameForm', () => {
     renderForm()
 
     // WHEN
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Equipe 1' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Participant 1' }))
 
     // THEN
     expect(screen.getByRole('option', { name: 'Tigres' })).toBeEnabled()
@@ -131,7 +141,7 @@ describe('ManageGameForm', () => {
   it('should clear the previous team score when changing a contestant', () => {
     // GIVEN
     renderForm()
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Equipe 1' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Participant 1' }))
 
     // WHEN
     fireEvent.click(screen.getByRole('option', { name: 'Aigles' }))
@@ -227,5 +237,85 @@ describe('ManageGameForm', () => {
 
     // THEN
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('should submit two outcome rules without keeping previous teams or scores', async () => {
+    // GIVEN
+    const { onSubmit } = renderForm()
+
+    // WHEN
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Participant 1' }))
+    fireEvent.click(screen.getByRole('option', { name: /Vainqueur du match semifinal/ }))
+    expect(screen.getByRole('spinbutton', { name: 'Score Equipe 2' })).toBeDisabled()
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Participant 2' }))
+    fireEvent.click(screen.getByRole('option', { name: /Perdant du match semifinal/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sauvegarder' }))
+
+    // THEN
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      contestants: [
+        { rule: { sourceGameId: 'semifinal', outcome: 'WINNER' } },
+        { rule: { sourceGameId: 'semifinal', outcome: 'LOSER' } },
+      ],
+      pointsByTeam: null,
+    })))
+  })
+
+  it('should retain the team and its rule when editing the court', async () => {
+    // GIVEN
+    const contestants = [
+      { teamId: 'team-1', rule: { sourceGameId: 'semifinal', outcome: 'WINNER' as const } },
+      { teamId: 'team-2' },
+    ]
+    const { onSubmit } = renderForm({ contestants })
+    expect(screen.getByRole('combobox', { name: 'Participant 1' })).toHaveTextContent('Tigres')
+    expect(screen.getByText('Vainqueur du match semifinal')).toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Score Equipe 1' })).toBeEnabled()
+
+    // WHEN
+    fireEvent.change(screen.getByDisplayValue('Terrain 1'), { target: { value: 'Central' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sauvegarder' }))
+
+    // THEN
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ ...initialValue, contestants, court: 'Central' }))
+  })
+
+  it('should remove the rule when choosing a team directly', async () => {
+    // GIVEN
+    const { onSubmit } = renderForm({
+      contestants: [
+        { teamId: 'team-1', rule: { sourceGameId: 'semifinal', outcome: 'WINNER' } },
+        { teamId: 'team-2' },
+      ],
+      pointsByTeam: null,
+    })
+
+    // WHEN
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Participant 1' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Aigles' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sauvegarder' }))
+
+    // THEN
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      contestants: [{ teamId: 'team-3' }, { teamId: 'team-2' }],
+    })))
+  })
+
+  it('should keep the score when removing only the rule', async () => {
+    // GIVEN
+    const { onSubmit } = renderForm({
+      contestants: [
+        { teamId: 'team-1', rule: { sourceGameId: 'semifinal', outcome: 'WINNER' } },
+        { teamId: 'team-2' },
+      ],
+    })
+
+    // WHEN
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Participant 1' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Tigres' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sauvegarder' }))
+
+    // THEN
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(initialValue))
   })
 })

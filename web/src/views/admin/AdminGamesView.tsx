@@ -342,6 +342,7 @@ export const AdminGamesView = () => {
         {drawerMode === 'create' ? (
           <ManageGameForm
             initialValue={emptyGameForm()}
+            sourceGames={games}
             isUpdate={false}
             onClose={closeDrawer}
             onSubmit={saveCreatedGame}
@@ -369,6 +370,7 @@ export const AdminGamesView = () => {
         {drawerMode === 'update' && selectedGame ? (
           <ManageGameForm
             initialValue={toGamePayload(selectedGame)}
+            sourceGames={games.filter((game) => game.id !== selectedGame.id)}
             isUpdate
             onClose={closeDrawer}
             onSubmit={saveUpdatedGame}
