@@ -23,5 +23,7 @@ public interface GameRepository {
 
     Game save(Game game);
 
+    boolean isSourceGame(String id);
+
     void deleteById(String id);
 }

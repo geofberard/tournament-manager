@@ -32,7 +32,7 @@ public class DBGameRepository extends DBRepository<Game, GameEntity> implements 
 
     @Override
     public boolean existsByTeamId(String teamId) {
-        return repository.existsByTeamsId(teamId);
+        return repository.existsByTeamId(teamId);
     }
 
     @Override
@@ -42,7 +42,7 @@ public class DBGameRepository extends DBRepository<Game, GameEntity> implements 
 
     @Override
     public java.util.List<Game> findByTeamId(String teamId) {
-        return repository.findByTeamsId(teamId).stream()
+        return repository.findByTeamId(teamId).stream()
                 .map(GameEntity::toDomain)
                 .toList();
     }
@@ -56,7 +56,7 @@ public class DBGameRepository extends DBRepository<Game, GameEntity> implements 
 
     @Override
     public java.util.List<Game> findByTeamIdAndPhaseId(String teamId, String phaseId) {
-        return repository.findByTeamsIdAndPhaseId(teamId, phaseId).stream()
+        return repository.findByTeamIdAndPhaseId(teamId, phaseId).stream()
                 .map(GameEntity::toDomain)
                 .toList();
     }
@@ -66,6 +66,11 @@ public class DBGameRepository extends DBRepository<Game, GameEntity> implements 
         PhaseEntity phase = phaseRepository.findById(game.phase().id())
                 .orElseThrow();
         return GameEntity.toDomain(repository.saveAndFlush(GameEntity.toEntity(game, phase)));
+    }
+
+    @Override
+    public boolean isSourceGame(String id) {
+        return repository.isSourceGame(id);
     }
 
     @Override
