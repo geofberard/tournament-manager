@@ -1,4 +1,4 @@
-import { getGameContestants } from '../../services/gameContestants'
+import { getGameContestants, hasPendingContestants } from '../../services/gameContestants'
 import { useId } from 'react'
 import { alpha, Box, ButtonBase, Card, Stack, Typography } from '@mui/material'
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined'
@@ -40,7 +40,7 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
     ? undefined
     : game.referee ? `Arb. ${game.referee.name}` : 'Auto-arbitrage'
 
-  const canEnterScore = isOngoing && (isReferee || (!game.referee && isContestant))
+  const canEnterScore = !hasPendingContestants(game) && isOngoing && (isReferee || (!game.referee && isContestant))
   const scoreActionLabel = canEnterScore
     ? (isReferee ? 'Ouvrir l’arbitrage' : 'Saisir le score')
     : undefined

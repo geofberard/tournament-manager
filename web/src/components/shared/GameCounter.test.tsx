@@ -41,6 +41,18 @@ describe('GameCounter', () => {
     globalThis.localStorage.clear()
   })
 
+  it('should hide scoring controls when a team is pending', () => {
+    renderCounter({
+      ...game,
+      contestants: [{ rule: { sourceGameId: 'semi', outcome: 'WINNER' } }, game.contestants[1]],
+      score: { pointsByTeam: {} },
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Vainqueur du match semi – Tigres')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('should render contestants and initial scores', async () => {
     renderCounter(game)
 

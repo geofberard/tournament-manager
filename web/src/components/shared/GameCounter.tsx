@@ -1,12 +1,13 @@
 import { getGameTeams } from '../../services/courtSchedule'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Stack, Button, Paper } from '@mui/material'
+import { Alert, Stack, Button, Paper } from '@mui/material'
 import SaveIcon from '@mui/icons-material/Save'
 import ScoreboardOutlinedIcon from '@mui/icons-material/ScoreboardOutlined'
 import type { Game } from '../../services/apiClient'
 import { CounterBox } from "./CounterBox"
 import { FullscreenScoreboard } from "./FullscreenScoreboard"
 import { usePersistedState } from "../../hooks/usePersistedState"
+import { getGameContestants, hasPendingContestants } from '../../services/gameContestants'
 import { upsertGameScore } from '../../services/gamesService'
 import { useNavigate } from "react-router-dom"
 import { useAlert } from '../../hooks/useAlert'
@@ -105,6 +106,21 @@ export const GameCounter = ({ game, matchDetails, renderHeader, returnPath }: Ga
       console.error('Error saving game score:', error);
       showAlert('Une erreur est survenue lors de la sauvegarde du score.', 'error');
     }
+  }
+
+  if (hasPendingContestants(game)) {
+    return (
+      <>
+        {renderHeader(null)}
+        <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+          {matchDetails}
+          <Alert severity="info">
+            {getGameContestants(game).map((contestant) => contestant.name).join(' – ')}.
+            Le score pourra être saisi lorsque les deux équipes seront connues.
+          </Alert>
+        </Paper>
+      </>
+    )
   }
 
   return (

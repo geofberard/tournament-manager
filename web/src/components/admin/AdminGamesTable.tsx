@@ -1,4 +1,4 @@
-import { getGameContestants } from '../../services/gameContestants'
+import { getGameContestants, hasPendingContestants } from '../../services/gameContestants'
 import { Box, Card, Chip, IconButton, Tooltip, Typography } from '@mui/material'
 import SportsIcon from '@mui/icons-material/Sports'
 import {
@@ -125,7 +125,7 @@ export const AdminGamesTable = ({
         filterable: false,
         resizable: false,
         sortable: false,
-        renderCell: ({ row, hasFocus }) => (
+        renderCell: ({ row, hasFocus }) => hasPendingContestants(row.game) ? null : (
           <Tooltip title="Arbitrer">
             <IconButton
               component={Link}

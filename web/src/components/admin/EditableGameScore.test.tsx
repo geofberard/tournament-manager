@@ -23,6 +23,20 @@ describe('EditableGameScore', () => {
     cleanup()
   })
 
+  it('should hide score editing while a team is pending', () => {
+    const pending: Game = {
+      ...game,
+      status: GameStatus.Scheduled,
+      contestants: [game.contestants[0], { rule: { sourceGameId: 'semi', outcome: 'LOSER' } }],
+      score: { pointsByTeam: {} },
+    }
+
+    render(<EditableGameScore game={pending} onSave={vi.fn()} />)
+
+    expect(screen.getByText('Équipes en attente')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('should edit and save the score', async () => {
     // GIVEN
     const onSave = vi.fn().mockResolvedValue(undefined)
