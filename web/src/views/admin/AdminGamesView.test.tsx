@@ -209,7 +209,7 @@ describe('AdminGamesView', () => {
     )
 
     // THEN
-    expect(screen.getByText('∅')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Saisir le score de Tigres contre Lynx' })).toBeInTheDocument()
     expect(screen.queryByText('- - -')).not.toBeInTheDocument()
   })
 
@@ -259,7 +259,7 @@ describe('AdminGamesView', () => {
     )
 
     // WHEN
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier le score de Tigres contre Lynx' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Saisir le score de Tigres contre Lynx' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Score Tigres' }), { target: { value: '21' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Score Lynx' }), { target: { value: '18' } })
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Score Lynx' }), { key: 'Enter' })

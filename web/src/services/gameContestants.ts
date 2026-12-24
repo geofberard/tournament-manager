@@ -7,11 +7,18 @@ export const hasPendingContestants = (game: Game) =>
 export const formatGameOutcome = (outcome: GameOutcome, sourceGameId: string) =>
   `${outcome === GameOutcome.Winner ? 'Vainqueur' : 'Perdant'} du match ${sourceGameId}`
 
-export const getGameContestants = (game: Game) =>
-  game.contestants.map((slot, index) => slot.team ?? ({
-    id: `pending:${game.id}:${index}`,
-    name: slot.rule ? formatGameOutcome(slot.rule.outcome, slot.rule.sourceGameId) : 'Équipe à confirmer',
-  }))
+export type ContestantView = {
+  key: string
+  name: string
+  teamId?: string
+}
+
+export const getGameContestants = (game: Game): ContestantView[] =>
+  game.contestants.map(({ team, rule }, index) => {
+    const key = `slot:${index}`
+    if (team) return { key, name: team.name, teamId: team.id }
+    return { key, name: rule ? formatGameOutcome(rule.outcome, rule.sourceGameId) : 'Équipe à confirmer' }
+  })
 
 export const getGameContestantChoices = (game: Game): GameContestantChoice[] =>
   game.contestants.map((slot) => ({ teamId: slot.team?.id, rule: slot.rule }))

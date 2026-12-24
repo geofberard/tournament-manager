@@ -54,7 +54,7 @@ export const LiveGameScore = ({ game, size = 'regular' }: LiveGameScoreProps) =>
           }}
           color={showScore ? 'text.primary' : 'text.secondary'}
         >
-          {showScore ? `${formatPoints(firstTeam?.id)} - ${formatPoints(secondTeam?.id)}` : 'vs'}
+          {showScore ? `${formatPoints(firstTeam?.teamId)} - ${formatPoints(secondTeam?.teamId)}` : 'vs'}
         </Typography>
         <Typography textAlign="right" sx={teamNameSx}>
           {secondTeam?.name}

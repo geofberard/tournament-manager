@@ -23,7 +23,7 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
   const refereeLabelId = useId()
   const teams = getGameContestants(game)
   const isReferee = currentTeam != null && game.referee?.id === currentTeam.id
-  const isContestant = teams.some((team) => team.id === currentTeam?.id)
+  const isContestant = teams.some((team) => currentTeam != null && team.teamId === currentTeam.id)
   const isCompleted = game.status === GameStatus.Completed
   const isOngoing = !isCompleted && displayedStatus === 'in_progress'
   const showScore = isCompleted && hasScore(game)
@@ -154,13 +154,13 @@ export const GameCard = ({ game, currentTeam, displayedStatus, waitingGamesCount
 
       <Box component="ul" sx={{ listStyle: 'none', m: 0, px: compact ? 1 : 1.5, pt: 0.5, pb: compact ? 0.75 : 1.25 }}>
         {[teams[0], teams[1]].map((team, index) => {
-          const isWinner = winnerId != null && team?.id === winnerId
-          const points = team ? getTeamPoints(game, team.id) : null
+          const isWinner = winnerId != null && team?.teamId === winnerId
+          const points = team ? getTeamPoints(game, team.teamId) : null
 
           return (
             <Box
               component="li"
-              key={team?.id ?? index}
+              key={team?.key ?? index}
               sx={{
                 display: 'flex',
                 alignItems: 'stretch',

@@ -147,6 +147,23 @@ describe('AdminGamesTable', () => {
     expect(screen.queryByText('∅')).not.toBeInTheDocument()
   })
 
+  it('should distinguish a pending score from an editable empty score', () => {
+    const pending = {
+      ...game,
+      id: 'pending',
+      contestants: [game.contestants[0], { rule: { sourceGameId: 'source', outcome: 'WINNER' as const } }],
+      score: { pointsByTeam: {} },
+      status: GameStatus.Scheduled,
+    }
+    const editable = { ...game, id: 'editable', score: { pointsByTeam: {} }, status: GameStatus.Scheduled }
+
+    renderTable([pending, editable])
+
+    expect(screen.getByLabelText('Saisie impossible tant que les équipes sont inconnues')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Provenance du participant en attente' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Saisir le score de Tigres contre Lynx/ })).toContainHTML('svg')
+  })
+
   it('should notify when a game row is clicked', () => {
     // GIVEN
     const onGameClick = vi.fn()

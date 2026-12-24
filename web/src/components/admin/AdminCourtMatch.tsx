@@ -33,7 +33,7 @@ export const AdminCourtMatch = ({ game, label }: { game?: Game | null, label?: s
       <Typography component="span" variant="body2" fontWeight={600} lineHeight={1.35}>
         {stacked && teams.length > 0
           ? teams.map(team => (
-            <Typography key={team.id} component="span" variant="inherit" display="block" noWrap title={team.name}>
+            <Typography key={team.key} component="span" variant="inherit" display="block" noWrap title={team.name}>
               {team.name}
             </Typography>
           ))

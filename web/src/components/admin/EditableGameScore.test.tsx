@@ -33,7 +33,7 @@ describe('EditableGameScore', () => {
 
     render(<EditableGameScore game={pending} onSave={vi.fn()} />)
 
-    expect(screen.getByText('Équipes en attente')).toBeInTheDocument()
+    expect(screen.getByLabelText('Saisie impossible tant que les équipes sont inconnues')).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
@@ -99,7 +99,7 @@ describe('EditableGameScore', () => {
         onSave={onSave}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier le score de Tigres contre Lynx' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Saisir le score de Tigres contre Lynx' }))
 
     // WHEN
     fireEvent.change(screen.getByRole('textbox', { name: 'Score Tigres' }), { target: { value: '12' } })

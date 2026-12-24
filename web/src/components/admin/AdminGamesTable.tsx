@@ -16,6 +16,7 @@ import type { useAdminGamesPreferences } from '../../hooks/useAdminGamesPreferen
 import { statusColorByValue, statusLabelByValue } from '../../services/gameStatus'
 import type { Game } from '../../services/gamesService'
 import { AdminGamesTableToolbar } from './AdminGamesTableToolbar'
+import { ContestantSource } from './ContestantSource'
 import { EditableGameScore } from './EditableGameScore'
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
@@ -41,6 +42,7 @@ type AdminGameRow = {
 type AdminGamesTableProps = {
   columnsContainer?: HTMLDivElement | null
   grid: ReturnType<typeof useAdminGamesPreferences>['grid']
+  sourceGames?: Game[]
   games: Game[]
   onBulkEdit: () => void
   onBulkDelete: () => Promise<void>
@@ -66,8 +68,8 @@ const toAdminGameRow = (game: Game): AdminGameRow => {
   const teams = getGameContestants(game)
   const team1 = teams[0]
   const team2 = teams[1]
-  const team1Score = getTeamScore(game, team1?.id)
-  const team2Score = getTeamScore(game, team2?.id)
+  const team1Score = getTeamScore(game, team1?.teamId)
+  const team2Score = getTeamScore(game, team2?.teamId)
   const hasScore = team1Score !== null || team2Score !== null
 
   return {
@@ -81,10 +83,10 @@ const toAdminGameRow = (game: Game): AdminGameRow => {
       .join(' › ') ?? '',
     position: game.position ?? null,
     referee: formatOptionalValue(game.referee?.name),
-    score: hasScore ? formatGameScore(team1Score, team2Score) : '∅',
+    score: hasPendingContestants(game) ? 'Saisie impossible' : hasScore ? formatGameScore(team1Score, team2Score) : 'À saisir',
     status: game.status,
-    team1: formatOptionalValue(team1?.name),
-    team2: formatOptionalValue(team2?.name),
+    team1: team1?.teamId ? team1.name : 'En attente',
+    team2: team2?.teamId ? team2.name : 'En attente',
     time: game.time ?? undefined,
   }
 }
@@ -93,6 +95,7 @@ export const AdminGamesTable = ({
   columnsContainer,
   grid,
   games,
+  sourceGames = games,
   onBulkDelete,
   onBulkEdit,
   onGameClick,
@@ -176,6 +179,10 @@ export const AdminGamesTable = ({
       },
       {
         field: 'team1',
+        renderCell: ({ row }) => (
+          <ContestantSource name={row.game.contestants[0]?.team?.name}
+            rule={row.game.contestants[0]?.rule} games={sourceGames} />
+        ),
         flex: 1,
         headerName: 'Équipe 1',
         minWidth: 138,
@@ -196,6 +203,10 @@ export const AdminGamesTable = ({
       },
       {
         field: 'team2',
+        renderCell: ({ row }) => (
+          <ContestantSource name={row.game.contestants[1]?.team?.name}
+            rule={row.game.contestants[1]?.rule} games={sourceGames} />
+        ),
         flex: 1,
         headerName: 'Équipe 2',
         minWidth: 138,
@@ -217,7 +228,7 @@ export const AdminGamesTable = ({
         minWidth: 150,
       },
     ],
-    [onScoreSave],
+    [onScoreSave, sourceGames],
   )
 
   return (

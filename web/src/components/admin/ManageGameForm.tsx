@@ -15,17 +15,20 @@ import {
 } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material/Select'
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '../../services/dateTimeLocal'
-import type { GamePayload } from '../../services/gamesService'
+import type { GameContestantChoice } from '../../generated/api-client'
+import type { Game, GamePayload } from '../../services/gamesService'
 import type { Phase } from '../../services/phasesService'
 import type { Team } from '../../services/teamsService'
+import { GameOutcomeDialog } from './GameOutcomeDialog'
+import { GameParticipantField } from './GameParticipantField'
 import { PhaseSelect } from './PhaseSelect'
 
 type ManageGameFormProps = {
   initialValue: GamePayload
-  isUpdate: boolean
   onClose: () => void
   onSubmit: (gamePayload: GamePayload) => Promise<void>
   teams: Team[]
+  sourceGames: Game[]
   titleLabel: string
 }
 
@@ -34,6 +37,7 @@ export const ManageGameForm = ({
   onClose,
   onSubmit,
   teams,
+  sourceGames,
   titleLabel,
 }: ManageGameFormProps) => {
   const [formValue, setFormValue] = useState<GamePayload>(() => ({
@@ -44,6 +48,8 @@ export const ManageGameForm = ({
   const hasPending = contestants.some((contestant) => !contestant.teamId)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const [linkIndex, setLinkIndex] = useState<number | null>(null)
 
   const handleTextChange =
     (field: keyof Pick<GamePayload, 'court'>) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -59,14 +65,13 @@ export const ManageGameForm = ({
     setFormValue((currentValue) => ({ ...currentValue, phaseId: phase?.id ?? '' }))
   }
 
-  const handleContestantChange = (index: number) => (event: SelectChangeEvent) => {
-    const choice = { teamId: event.target.value }
+  const setContestant = (index: number, choice: GameContestantChoice) => {
     setFormValue((current) => {
       const updated = [...current.contestants]
       const previousTeamId = updated[index].teamId
       updated[index] = choice
       const points = { ...current.pointsByTeam }
-      if (previousTeamId) delete points[previousTeamId]
+      if (previousTeamId && previousTeamId !== updated[index].teamId) delete points[previousTeamId]
       return {
         ...current,
         contestants: updated,
@@ -125,6 +130,7 @@ export const ManageGameForm = ({
     try {
       await onSubmit({
         ...formValue,
+        contestants: formValue.contestants.map(({ teamId, rule }) => rule ? { rule } : { teamId }),
         court: formValue.court.trim(),
         pointsByTeam: hasPending ? null : formValue.pointsByTeam,
         refereeId: formValue.refereeId || undefined,
@@ -176,52 +182,25 @@ export const ManageGameForm = ({
             <Typography fontWeight={700}>Participants et score</Typography>
             <Typography color="text.secondary" variant="body2">
               {hasPending
-                ? 'Le score pourra être saisi lorsque les deux équipes seront connues.'
+                ? 'Score disponible lorsque les deux équipes seront connues.'
                 : 'Le score est facultatif, mais doit être renseigné pour les deux équipes.'}
             </Typography>
           </Stack>
 
-          {contestants.map((contestant, index) => {
-            const { teamId } = contestant
-            const score = teamId && !hasPending ? formValue.pointsByTeam?.[teamId] : undefined
-
-            return (
-              <Box
-                key={index}
-                sx={{
-                  alignItems: 'start',
-                  display: 'grid',
-                  gap: 1.5,
-                  gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) 130px' },
-                }}
-              >
-                <FormControl fullWidth required>
-                  <InputLabel id={`game-contestant-${index}-label`}>Equipe {index + 1}</InputLabel>
-                  <Select
-                    label={`Equipe ${index + 1}`}
-                    labelId={`game-contestant-${index}-label`}
-                    onChange={handleContestantChange(index)}
-                    value={teamId ?? ''}
-                  >
-                    {teams.map((team) => (
-                      <MenuItem key={team.id} value={team.id}>
-                        {team.name}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <TextField
-                  disabled={!teamId || hasPending}
-                  fullWidth
-                  label={`Score Equipe ${index + 1}`}
-                  onChange={teamId ? handleScoreChange(teamId) : undefined}
-                  slotProps={{ htmlInput: { min: 0 } }}
-                  type="number"
-                  value={score ?? ''}
-                />
-              </Box>
-            )
-          })}
+          {contestants.map((contestant, index) => (
+            <GameParticipantField
+              key={index}
+              contestant={contestant}
+              index={index}
+              teams={teams}
+              sourceGames={sourceGames}
+              score={contestant.teamId && !hasPending ? formValue.pointsByTeam?.[contestant.teamId] : undefined}
+              scoreDisabled={hasPending}
+              onSelectTeam={(teamId) => setContestant(index, { teamId })}
+              onEditLink={() => setLinkIndex(index)}
+              onScoreChange={handleScoreChange}
+            />
+          ))}
         </Stack>
 
         <FormControl fullWidth>
@@ -242,6 +221,23 @@ export const ManageGameForm = ({
         </FormControl>
 
       </Stack>
+
+      {linkIndex !== null && (
+        <GameOutcomeDialog
+          games={sourceGames}
+          teams={teams}
+          participant={linkIndex + 1}
+          rule={contestants[linkIndex].rule}
+          onClose={() => setLinkIndex(null)}
+          onConfirm={(rule) => {
+            const previous = contestants[linkIndex].rule
+            if (previous?.sourceGameId !== rule.sourceGameId || previous.outcome !== rule.outcome) {
+              setContestant(linkIndex, { rule })
+            }
+            setLinkIndex(null)
+          }}
+        />
+      )}
 
       <Divider />
 

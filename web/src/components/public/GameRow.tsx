@@ -39,10 +39,10 @@ export const GameRow = ({ game, status, showCourt = false, showTime = true, show
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ overflowWrap: 'break-word' }}>
           {teams.map((team, index) => {
-            const isWinner = team.id === winnerId
+            const isWinner = team.teamId === winnerId
 
             return (
-              <Fragment key={team.id}>
+              <Fragment key={team.key}>
                 {index > 0 && <Typography component="span" color="text.secondary" sx={{ mx: 0.75 }}>vs</Typography>}
                 <Typography
                   component="span"
@@ -70,7 +70,7 @@ export const GameRow = ({ game, status, showCourt = false, showTime = true, show
         <Chip
           size="small"
           color={statusColorByValue[status]}
-          label={showScore ? teams.map((team) => getTeamPoints(game, team.id) ?? '-').join(' - ') : statusLabelByValue[status]}
+          label={showScore ? teams.map((team) => getTeamPoints(game, team.teamId) ?? '-').join(' - ') : statusLabelByValue[status]}
           aria-label={statusLabelByValue[status]}
           sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
         />

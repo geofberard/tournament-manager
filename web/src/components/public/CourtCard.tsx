@@ -38,7 +38,7 @@ const Scoreboard = ({ schedule }: { schedule: CourtSchedule }) => {
             color={hasScore(game) ? 'text.primary' : 'text.secondary'}
             sx={{ fontSize: 48, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}
           >
-            {hasScore(game) ? teams.map((team) => getTeamPoints(game, team.id) ?? 0).join(' - ') : 'vs'}
+            {hasScore(game) ? teams.map((team) => getTeamPoints(game, team.teamId) ?? 0).join(' - ') : 'vs'}
           </Typography>
           <Stack direction="row" justifyContent="space-between" gap={2}>
             <Typography fontWeight={600} fontSize={18} sx={{ flex: 1, minWidth: 0, overflowWrap: 'break-word' }}>{teams[0]?.name}</Typography>

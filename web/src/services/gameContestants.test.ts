@@ -18,7 +18,7 @@ const game: Game = {
 
 describe('gameContestants', () => {
   it('should display the ordered teams of a game without outcome rules', () => {
-    expect(getGameContestants(game)).toEqual([team])
+    expect(getGameContestants(game)).toEqual([{ key: 'slot:0', name: team.name, teamId: team.id }])
     expect(hasPendingContestants(game)).toBe(false)
   })
 
@@ -32,7 +32,10 @@ describe('gameContestants', () => {
     }
 
     expect(hasPendingContestants(mixedGame)).toBe(true)
-    expect(getGameContestants(mixedGame).map(({ name }) => name)).toEqual(['Vainqueur du match demi-finale', 'Tigres'])
+    expect(getGameContestants(mixedGame)).toEqual([
+      { key: 'slot:0', name: 'Vainqueur du match demi-finale' },
+      { key: 'slot:1', name: team.name, teamId: team.id },
+    ])
     expect(getGameContestantChoices(mixedGame)).toEqual([
       { rule: { sourceGameId: 'demi-finale', outcome: 'WINNER' } }, { teamId: 'team_1' },
     ])
@@ -58,7 +61,7 @@ describe('gameContestants', () => {
     const rule = { sourceGameId: 'game_1', outcome: 'WINNER' as const }
     const resolved = { ...game, contestants: [{ team, rule }] }
     expect(hasPendingContestants(resolved)).toBe(false)
-    expect(getGameContestants(resolved)).toEqual([team])
+    expect(getGameContestants(resolved)).toEqual([{ key: 'slot:0', name: team.name, teamId: team.id }])
     expect(getGameContestantChoices(resolved)).toEqual([{ teamId: team.id, rule }])
   })
 

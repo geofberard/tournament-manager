@@ -315,6 +315,7 @@ export const AdminGamesView = () => {
           <AdminGamesTable
             columnsContainer={columnsContainer}
             games={filteredGames}
+            sourceGames={games}
             grid={grid}
             onBulkDelete={deleteSelectedGames}
             onBulkEdit={openBulkUpdateDrawer}
@@ -342,7 +343,7 @@ export const AdminGamesView = () => {
         {drawerMode === 'create' ? (
           <ManageGameForm
             initialValue={emptyGameForm()}
-            isUpdate={false}
+            sourceGames={games}
             onClose={closeDrawer}
             onSubmit={saveCreatedGame}
             teams={teams}
@@ -369,7 +370,7 @@ export const AdminGamesView = () => {
         {drawerMode === 'update' && selectedGame ? (
           <ManageGameForm
             initialValue={toGamePayload(selectedGame)}
-            isUpdate
+            sourceGames={games.filter((game) => game.id !== selectedGame.id)}
             onClose={closeDrawer}
             onSubmit={saveUpdatedGame}
             teams={teams}

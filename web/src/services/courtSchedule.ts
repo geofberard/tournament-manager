@@ -26,8 +26,8 @@ export const formatGameTime = (game: Game): string | null =>
 
 export const getGameTeams = (game: Game) => game.contestants.flatMap((slot) => slot.team ? [slot.team] : [])
 
-export const getTeamPoints = (game: Game, teamId: string): number | null =>
-  game.score?.pointsByTeam?.[teamId] ?? null
+export const getTeamPoints = (game: Game, teamId?: string): number | null =>
+  teamId == null ? null : game.score?.pointsByTeam?.[teamId] ?? null
 
 export const hasScore = (game: Game) =>
   getGameTeams(game).some((team) => getTeamPoints(game, team.id) != null)

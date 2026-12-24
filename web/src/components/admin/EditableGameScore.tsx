@@ -1,3 +1,5 @@
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import { getGameTeams } from '../../services/courtSchedule'
 import { Box, ButtonBase, Stack, TextField, Tooltip, Typography } from '@mui/material'
 import type { FormEvent, KeyboardEvent, MouseEvent } from 'react'
@@ -109,7 +111,11 @@ export const EditableGameScore = ({ game, onSave }: EditableGameScoreProps) => {
   }
 
   if (hasPendingContestants(game)) {
-    return <Typography variant="caption" color="text.secondary">Équipes en attente</Typography>
+    return (
+      <Tooltip title="Saisie impossible tant que les équipes sont inconnues">
+        <LockOutlinedIcon aria-label="Saisie impossible tant que les équipes sont inconnues" color="disabled" fontSize="small" />
+      </Tooltip>
+    )
   }
 
   if (!isEditing) {
@@ -134,14 +140,16 @@ export const EditableGameScore = ({ game, onSave }: EditableGameScoreProps) => {
         </ButtonBase>
       </Stack>
     ) : (
-      <ButtonBase
-        aria-label={`Modifier le score de ${team1?.name ?? 'equipe 1'} contre ${team2?.name ?? 'equipe 2'}`}
-        onClick={(event) => startEdition(event, 'team1')}
-        onMouseDown={stopRowClick}
-        sx={{ borderRadius: 1, minHeight: 32, px: 1 }}
-      >
-        ∅
-      </ButtonBase>
+      <Tooltip title="Saisir le score">
+        <ButtonBase
+          aria-label={`Saisir le score de ${team1?.name ?? 'equipe 1'} contre ${team2?.name ?? 'equipe 2'}`}
+          onClick={(event) => startEdition(event, 'team1')}
+          onMouseDown={stopRowClick}
+          sx={{ borderRadius: 1, minHeight: 32, minWidth: 40 }}
+        >
+          <EditOutlinedIcon fontSize="small" />
+        </ButtonBase>
+      </Tooltip>
     )
   }
 
