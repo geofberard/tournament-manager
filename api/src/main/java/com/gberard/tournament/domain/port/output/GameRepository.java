@@ -25,5 +25,7 @@ public interface GameRepository {
 
     boolean isSourceGame(String id);
 
+    List<Game> findBySourceGameId(String id);
+
     void deleteById(String id);
 }

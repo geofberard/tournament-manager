@@ -274,7 +274,7 @@ class GamesApiIntegrationTest {
     void shouldPersistMixedAndOutcomeOnlyContestantsAndBlockScoringUntilTeamsAreKnown() throws Exception {
         // GIVEN
         JsonNode game = createSingleGame("""
-                "contestants": [{"rule":{"sourceGameId":"game_1","outcome":"WINNER"}}, {"teamId":"team_2"}]
+                "contestants": [{"rule":{"sourceGameId":"game_25","outcome":"WINNER"}}, {"teamId":"team_2"}]
                 """);
         String path = "/api/games/" + game.path("id").asText();
 
@@ -286,14 +286,14 @@ class GamesApiIntegrationTest {
                 """);
         HttpResponse<String> edit = send(path, "PUT", """
                 {"phaseId":"phase_5_finale","court":"Terrain modifié","contestants":[
-                  {"rule":{"sourceGameId":"game_1","outcome":"WINNER"}},{"teamId":"team_2"}]}
+                  {"rule":{"sourceGameId":"game_25","outcome":"WINNER"}},{"teamId":"team_2"}]}
                 """);
 
         // THEN
         assertEquals(Set.of("team_2"), contestantIds(persisted));
         JsonNode slots = persisted.path("contestants");
         assertEquals("WINNER", slots.get(0).path("rule").path("outcome").asText());
-        assertEquals("game_1", slots.get(0).path("rule").path("sourceGameId").asText());
+        assertEquals("game_25", slots.get(0).path("rule").path("sourceGameId").asText());
         assertEquals("team_2", slots.get(1).path("team").path("id").asText());
         assertEquals(409, score.statusCode());
         assertEquals("GAME_CONTESTANTS_PENDING", objectMapper.readTree(score.body()).path("code").asText());
@@ -303,8 +303,8 @@ class GamesApiIntegrationTest {
         // Replace the known team with a second rule, independently of the first slot.
         HttpResponse<String> withTwoRules = send(path, "PUT", """
                 {"phaseId":"phase_5_finale","court":"Terrain modifié","contestants":[
-                  {"rule":{"sourceGameId":"game_1","outcome":"WINNER"}},
-                  {"rule":{"sourceGameId":"game_2","outcome":"LOSER"}}]}
+                  {"rule":{"sourceGameId":"game_25","outcome":"WINNER"}},
+                  {"rule":{"sourceGameId":"game_26","outcome":"LOSER"}}]}
                 """);
         assertEquals(200, withTwoRules.statusCode(), withTwoRules.body());
         JsonNode loaded = objectMapper.readTree(send(path, "GET", null).body());
@@ -313,9 +313,9 @@ class GamesApiIntegrationTest {
         assertEquals(2, loaded.path("contestants").size());
         assertEquals("WINNER", loaded.path("contestants").get(0).path("rule").path("outcome").asText());
         assertEquals("LOSER", loaded.path("contestants").get(1).path("rule").path("outcome").asText());
-        assertEquals("game_2", loaded.path("contestants").get(1).path("rule").path("sourceGameId").asText());
+        assertEquals("game_26", loaded.path("contestants").get(1).path("rule").path("sourceGameId").asText());
 
-        HttpResponse<String> sourceDeletion = send("/api/games/game_2", "DELETE", null);
+        HttpResponse<String> sourceDeletion = send("/api/games/game_26", "DELETE", null);
         assertEquals(409, sourceDeletion.statusCode());
         assertEquals("GAME_IN_USE", objectMapper.readTree(sourceDeletion.body()).path("code").asText());
         assertEquals(204, send(path, "DELETE", null).statusCode());
@@ -377,6 +377,67 @@ class GamesApiIntegrationTest {
         assertEquals(400, result.statusCode());
         assertEquals("INVALID_GAME_SCORE", objectMapper.readTree(result.body()).path("code").asText());
         assertEquals(204, send(path, "DELETE", null).statusCode());
+    }
+
+    @Test
+    void shouldUpdateDependentContestantsAfterScoresAndSourceEdits() throws Exception {
+        // GIVEN
+        String sourceId = createSingleGame("""
+                "contestants":[{"teamId":"team_1"},{"teamId":"team_2"}]
+                """).path("id").asText();
+        String dependentId = createSingleGame("""
+                "contestants":[{"rule":{"sourceGameId":"%s","outcome":"WINNER"}},{"teamId":"team_3"}]
+                """.formatted(sourceId)).path("id").asText();
+        String nextId = createSingleGame("""
+                "contestants":[{"rule":{"sourceGameId":"%s","outcome":"LOSER"}},{"teamId":"team_4"}]
+                """.formatted(dependentId)).path("id").asText();
+        String sourcePath = "/api/games/" + sourceId;
+        String dependentPath = "/api/games/" + dependentId;
+        String nextPath = "/api/games/" + nextId;
+
+        // WHEN / THEN: score entry resolves the winner, then the loser of the next game.
+        assertEquals(200, send(sourcePath + "/score", "PUT", """
+                {"pointsByTeam":{"team_1":21,"team_2":18}}
+                """).statusCode());
+        assertEquals("team_1", objectMapper.readTree(send(dependentPath, "GET", null).body())
+                .path("contestants").get(0).path("team").path("id").asText());
+        assertEquals(200, send(dependentPath + "/score", "PUT", """
+                {"pointsByTeam":{"team_1":21,"team_3":18}}
+                """).statusCode());
+        assertEquals("team_3", objectMapper.readTree(send(nextPath, "GET", null).body())
+                .path("contestants").get(0).path("team").path("id").asText());
+
+        // Correcting the source result invalidates the dependent score and its descendants.
+        assertEquals(200, send(sourcePath + "/score", "PUT", """
+                {"pointsByTeam":{"team_1":18,"team_2":21}}
+                """).statusCode());
+        JsonNode dependent = objectMapper.readTree(send(dependentPath, "GET", null).body());
+        assertEquals("team_2", dependent.path("contestants").get(0).path("team").path("id").asText());
+        assertEquals("scheduled", dependent.path("status").asText());
+        assertTrue(dependent.path("score").isMissingNode() || dependent.path("score").isNull());
+        assertTrue(objectMapper.readTree(send(nextPath, "GET", null).body())
+                .path("contestants").get(0).path("team").isNull());
+
+        // Editing the source contestants also recalculates its dependents.
+        assertEquals(200, send(sourcePath, "PUT", """
+                {"phaseId":"phase_5_finale","court":"Terrain initial","contestants":[
+                  {"teamId":"team_1"},{"teamId":"team_4"}]}
+                """).statusCode());
+        assertTrue(objectMapper.readTree(send(dependentPath, "GET", null).body())
+                .path("contestants").get(0).path("team").isNull());
+
+        assertEquals(200, send(sourcePath + "/score", "PUT", """
+                {"pointsByTeam":{"team_1":18,"team_4":21}}
+                """).statusCode());
+        assertEquals("team_4", objectMapper.readTree(send(dependentPath, "GET", null).body())
+                .path("contestants").get(0).path("team").path("id").asText());
+        assertEquals(204, send(sourcePath + "/score", "DELETE", null).statusCode());
+        assertTrue(objectMapper.readTree(send(dependentPath, "GET", null).body())
+                .path("contestants").get(0).path("team").isNull());
+
+        assertEquals(204, send(nextPath, "DELETE", null).statusCode());
+        assertEquals(204, send(dependentPath, "DELETE", null).statusCode());
+        assertEquals(204, send(sourcePath, "DELETE", null).statusCode());
     }
 
     @Test
@@ -459,6 +520,8 @@ class GamesApiIntegrationTest {
         JsonNode slots = objectMapper.readTree(send(path, "GET", null).body()).path("contestants");
         assertEquals("LOSER", slots.get(0).path("rule").path("outcome").asText());
         assertEquals("WINNER", slots.get(1).path("rule").path("outcome").asText());
+        assertEquals("team_2", slots.get(0).path("team").path("id").asText());
+        assertEquals("team_1", slots.get(1).path("team").path("id").asText());
         assertEquals(204, send(path, "DELETE", null).statusCode());
     }
 

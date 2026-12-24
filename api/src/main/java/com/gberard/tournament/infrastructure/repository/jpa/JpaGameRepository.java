@@ -41,4 +41,7 @@ public interface JpaGameRepository extends JpaRepository<GameEntity, String> {
             """)
     boolean isSourceGame(String gameId);
 
+    @Query("select distinct g from game g join g.slots slot where slot.sourceGameId = :gameId")
+    List<GameEntity> findBySourceGameId(String gameId);
+
 }

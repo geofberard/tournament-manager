@@ -18,16 +18,15 @@ import com.gberard.tournament.domain.port.output.GameRepository;
 import com.gberard.tournament.domain.port.output.PhaseRepository;
 import com.gberard.tournament.domain.port.output.TeamRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class GameServiceImplTest {
 
-    @InjectMocks
     private GameServiceImpl gameService;
 
     @Mock
@@ -38,6 +37,12 @@ class GameServiceImplTest {
 
     @Mock
     private TeamRepository teamRepository;
+
+    @BeforeEach
+    void setUp() {
+        gameService = new GameServiceImpl(gameRepository, phaseRepository, teamRepository,
+                new GameDependencyUpdateService(gameRepository));
+    }
 
     @Test
     void shouldDelegatePositionGenerationToRepositoryWhenCreatingGame() {
@@ -88,7 +93,8 @@ class GameServiceImplTest {
         var command = new Command(PHASE_A.id(), null, "Central", List.of(
                 new ContestantChoice(null, rule), new ContestantChoice(TEAM_B.id(), null)), null);
         when(gameRepository.findById(game.id())).thenReturn(Optional.of(game));
-        when(gameRepository.findById("semi")).thenReturn(Optional.of(gameBuilder().id("semi").build()));
+        when(gameRepository.findById("semi")).thenReturn(Optional.of(
+                gameBuilder().id("semi").score(buildSimpleScore(TEAM_A, 21, TEAM_B, 18)).build()));
         when(phaseRepository.findById(PHASE_A.id())).thenReturn(Optional.of(PHASE_A));
         when(teamRepository.findById(TEAM_B.id())).thenReturn(Optional.of(TEAM_B));
         when(gameRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -117,6 +123,7 @@ class GameServiceImplTest {
         // GIVEN
         Game game = buildGame(TEAM_A, 21, TEAM_B, 18);
         when(gameRepository.findById(game.id())).thenReturn(Optional.of(game));
+        when(gameRepository.save(game.withoutScore())).thenReturn(game.withoutScore());
 
         // WHEN
         gameService.deleteScore(game.id());

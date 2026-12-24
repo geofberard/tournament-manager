@@ -31,11 +31,14 @@ public class GameServiceImpl implements GameService {
     private final GameRepository gameRepository;
     private final PhaseRepository phaseRepository;
     private final TeamRepository teamRepository;
+    private final GameDependencyUpdateService dependencyUpdateService;
 
-    public GameServiceImpl(GameRepository gameRepository, PhaseRepository phaseRepository, TeamRepository teamRepository) {
+    public GameServiceImpl(GameRepository gameRepository, PhaseRepository phaseRepository, TeamRepository teamRepository,
+                           GameDependencyUpdateService dependencyUpdateService) {
         this.gameRepository = gameRepository;
         this.phaseRepository = phaseRepository;
         this.teamRepository = teamRepository;
+        this.dependencyUpdateService = dependencyUpdateService;
     }
 
     @Override
@@ -83,9 +86,10 @@ public class GameServiceImpl implements GameService {
         if (existing != null && existing.score().isPresent() && !existing.hasSameTeams(contestants)) {
             builder.eraseScore();
         }
-        return gameRepository.save(builder.phase(phase).time(command.time()).court(command.court())
+        Game game = builder.phase(phase).time(command.time()).court(command.court())
                 .contestants(contestants).refereeId(Optional.ofNullable(command.refereeId()).map(this::requireTeam))
-                .build());
+                .build();
+        return saveAndPropagate(dependencyUpdateService.updateFromSources(game));
     }
 
     private Team requireTeam(String id) {
@@ -116,13 +120,28 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public SimpleScore updateScore(String gameId, SimpleScore score) {
         Game game = requireGame(gameId);
-        return gameRepository.save(game.withScore(score)).score().orElseThrow();
+        return saveAndPropagate(game.withScore(score)).score().orElseThrow();
     }
 
     @Override
     @Transactional
     public void deleteScore(String gameId) {
-        gameRepository.save(requireGame(gameId).withoutScore());
+        saveAndPropagate(requireGame(gameId).withoutScore());
+    }
+
+    private Game saveAndPropagate(Game game) {
+        Game saved = gameRepository.save(game);
+        propagate(saved);
+        return saved;
+    }
+
+    private void propagate(Game source) {
+        for (Game dependent : gameRepository.findBySourceGameId(source.id())) {
+            Game updated = dependencyUpdateService.updateFromSources(dependent);
+            if (!updated.equals(dependent)) {
+                propagate(gameRepository.save(updated));
+            }
+        }
     }
 
     private Game requireGame(String gameId) {

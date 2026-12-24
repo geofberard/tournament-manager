@@ -74,6 +74,11 @@ public class DBGameRepository extends DBRepository<Game, GameEntity> implements 
     }
 
     @Override
+    public java.util.List<Game> findBySourceGameId(String id) {
+        return repository.findBySourceGameId(id).stream().map(GameEntity::toDomain).toList();
+    }
+
+    @Override
     public void deleteById(String id) {
         deleteByIdMapped(id);
     }
